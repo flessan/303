@@ -315,6 +315,11 @@
         lookupDns(root, "NS"),
         lookupDns(root, "CNAME")
       ]);
+      const fulfilled = results.filter((result) => result.status === "fulfilled").length;
+      if (!fulfilled && !state.cancelRequested) {
+        const failure = results.find((result) => result.status === "rejected");
+        throw new Error(failure && failure.reason ? failure.reason.message : "Semua lookup DNS gagal");
+      }
       for (const result of results) {
         if (result.status === "fulfilled" && result.value.values.length) records.push(result.value);
       }
@@ -601,7 +606,8 @@
     else if (!available.ok && available.reason === "max-depth") label = "Batas lapisan";
     else if (!available.ok && available.reason === "total-limit") label = "Batas sesi";
     else if (!available.ok && available.reason === "batch-limit") label = "Antrean penuh";
-    const disabled = !available.ok ? " disabled" : "";
+    if (state.busy && !status) label = "Lookup aktif";
+    const disabled = state.busy || !available.ok ? " disabled" : "";
     return '<button class="mini-button pivot-action" data-queue-pivot="' + escapeHtml(item.domain) + '" type="button"' + disabled + '>' + escapeHtml(label) + '</button>';
   }
 
