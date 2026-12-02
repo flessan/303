@@ -46,8 +46,16 @@ test("rejects whitespace and URLs longer than the competition limit", () => {
   assert.equal(parseCandidate("https://example.com/" + "x".repeat(300)).valid, false);
 });
 
-test("returns a clean canonical submission URL", () => {
+test("preserves the participant URL while normalizing only its duplicate key", () => {
   const result = parseCandidate("HTTP://WWW.Example.ID/");
   assert.equal(result.valid, true);
-  assert.equal(result.submissionUrl, "https://example.id");
+  assert.equal(result.submissionUrl, "HTTP://WWW.Example.ID/");
+  assert.equal(result.normalized, "example.id");
+});
+
+test("preserves query and fragment in the submitted URL but excludes them from the duplicate key", () => {
+  const result = parseCandidate("https://example.id/path?campaign=one#section");
+  assert.equal(result.valid, true);
+  assert.equal(result.submissionUrl, "https://example.id/path?campaign=one#section");
+  assert.equal(result.normalized, "example.id/path");
 });
