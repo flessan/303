@@ -1,5 +1,5 @@
 const CACHE_NAME = "303-fieldkit-v1";
-const CORE_ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./assets/303-mark.svg"];
+const CORE_ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./url-rules.js", "./manifest.webmanifest", "./assets/303-mark.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
