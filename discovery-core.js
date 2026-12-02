@@ -55,14 +55,21 @@
   }
   function domainFromValue(value) {
     const decoded = decodeRepeated(value).trim().replace(/^['"]|['"]$/g, "");
-    const candidates = [decoded, ...(decoded.match(/(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s"'<>]*)?/ig) || [])];
-    for (const candidate of candidates) {
-      let parsed;
-      try { parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate); } catch (error) { continue; }
-      const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
-      if (isPublicDomain(host)) return { host, url: /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate, decoded };
+    if (!decoded || /\\s/.test(decoded) || decoded.includes(",")) return null;
+    const candidate = decoded;
+    let parsed;
+    try {
+      parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate);
+    } catch (error) {
+      return null;
     }
-    return null;
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    if (!isPublicDomain(host)) return null;
+    return {
+      host,
+      url: /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate,
+      decoded
+    };
   }
   function analyzeSeeds(seeds) {
     const findings = new Map(), sharedCampaigns = new Map(), patterns = [];
