@@ -66,9 +66,8 @@
   }
   function analyzeSeeds(seeds) {
     const findings = new Map(), sharedCampaigns = new Map(), patterns = [];
-    const seedHosts = new Set(seeds.map((seed) => seed.host));
     function addFinding(domain, signal) {
-      if (!domain || seedHosts.has(domain)) return;
+      if (!domain || domain === signal.seed) return;
       if (!findings.has(domain)) findings.set(domain, { id: domain, domain, url: "https://" + domain, confidence: 0, signals: [], sources: [], seedDomains: [] });
       const item = findings.get(domain);
       if (!item.signals.some((entry) => entry.type === signal.type && entry.seed === signal.seed && entry.detail === signal.detail)) item.signals.push(signal);
