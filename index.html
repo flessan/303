@@ -1,134 +1,134 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f0e8">
-  <meta name="description" content="A local-first research and reporting workspace for the IMPHNEN Berantas Web Ilegal hackathon.">
-  <title>303 Fieldkit — Research workspace</title>
+  <meta name="theme-color" content="#f5f1e8">
+  <meta name="description" content="303 — passive OSINT link discovery untuk riset dan pelaporan situs mencurigakan.">
+  <title>303 — Signal Hunt</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/303-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#overview" aria-label="303 Fieldkit home">
-        <span class="brand-mark" aria-hidden="true">303</span>
-        <span class="brand-copy"><strong>303</strong><small>FIELDKIT</small></span>
+    <aside class="sidebar">
+      <a class="brand" href="#discover">
+        <span class="brand-mark">303</span>
+        <span><strong>303</strong><small>SIGNAL HUNT</small></span>
       </a>
-      <div class="workspace-label">WORKSPACE</div>
-      <nav class="nav-list">
-        <button class="nav-item active" data-view="overview" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Overview</button>
-        <button class="nav-item" data-view="queue" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Candidate queue <span id="nav-count" class="nav-count">0</span></button>
-        <button class="nav-item" data-view="guide" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.9 1.4-1.9 2.8M12 17h.01"/></svg>Field guide</button>
+      <div class="nav-caption">RUANG KERJA</div>
+      <nav class="nav-list" aria-label="Navigasi utama">
+        <button class="nav-item active" data-view="discover" type="button"><span class="nav-icon">⌕</span> Discovery</button>
+        <button class="nav-item" data-view="leads" type="button"><span class="nav-icon">▤</span> Lead queue <span class="nav-count" id="lead-count">0</span></button>
+        <button class="nav-item" data-view="guide" type="button"><span class="nav-icon">ⓘ</span> Cara kerja</button>
       </nav>
-      <div class="sidebar-spacer"></div>
-      <div class="privacy-card"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><strong>Local by default</strong><p>Your workspace stays in this browser. Nothing is uploaded to a 303 server.</p></div>
-      <a class="sidebar-link" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Official competition rules <span aria-hidden="true">↗</span></a>
-      <div class="sidebar-foot">303 FIELDKIT <span>·</span> 0.1.0</div>
+      <div class="sidebar-bottom">
+        <div class="local-card">
+          <div class="local-card-top"><span class="local-dot"></span> PASSIVE MODE</div>
+          <strong>Tanpa nyentuh target.</strong>
+          <p>Yang dicek cuma teks URL, DNS publik, dan catatan sertifikat. Situs target tidak dibuka atau discan.</p>
+        </div>
+        <a class="sidebar-link" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Aturan hackathon ↗</a>
+        <div class="sidebar-foot">303 FIELDKIT <span>·</span> v0.2.0</div>
+      </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="breadcrumb"><span>303</span><span class="crumb-sep">/</span><strong id="current-view-label">Overview</strong></div>
-        <div class="topbar-right"><span class="local-indicator"><i></i> LOCAL WORKSPACE</span><button id="backup-button" class="button button-quiet button-small" type="button">Export backup</button></div>
+        <div class="crumb"><span>303</span><span>/</span><strong id="view-label">Discovery</strong></div>
+        <div class="top-actions"><span class="privacy-tag"><i></i> DATA LOKAL</span><button class="button button-quiet button-small" id="backup-btn" type="button">Backup data ↓</button></div>
       </header>
 
-      <section id="view-overview" class="view active" aria-labelledby="page-title">
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">IMPHNEN HACKATHON TOOLKIT <span class="eyebrow-dot"></span> 02 DEC 2026</div>
-            <h1 id="page-title">Find the signal.<br><em>Keep the evidence.</em></h1>
-            <p class="page-lede">A calm workspace for turning public leads into carefully reviewed reports. Collect first, verify responsibly, submit manually.</p>
+      <section class="view active" id="view-discover">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> OSINT WORKSPACE / 01</div>
+            <h1>Jejak satu link.<br><em>Temukan jaringannya.</em></h1>
+            <p>Masukkan link mencurigakan, kumpulkan jejak domain yang nyambung, lalu pilah mana yang layak dilaporkan.</p>
           </div>
-          <div class="heading-stamp" aria-label="303 Fieldkit version 0.1"><span>303</span><small>FIELD<br>NOTES</small></div>
+          <div class="hero-mark" aria-hidden="true"><span>303</span><small>FOLLOW<br>THE SIGNAL</small></div>
         </div>
 
-        <div class="stats-grid" aria-label="Workspace summary">
-          <article class="stat-card stat-card-dark"><span class="stat-label">ALL CANDIDATES</span><strong id="stat-total">0</strong><span class="stat-foot">In this browser workspace</span></article>
-          <article class="stat-card"><span class="stat-label">READY TO EXPORT</span><strong id="stat-ready">0</strong><span class="stat-foot">Reviewed with evidence</span></article>
-          <article class="stat-card"><span class="stat-label">NEEDS REVIEW</span><strong id="stat-review">0</strong><span class="stat-foot">Not yet decision-ready</span></article>
-          <article class="stat-card"><span class="stat-label">EXCLUDED</span><strong id="stat-excluded">0</strong><span class="stat-foot">Kept out of export batches</span></article>
-        </div>
+        <section class="seed-panel">
+          <div class="panel-top">
+            <div><div class="step-label">01 / SEED INPUT</div><h2>Mulai dari link yang kamu punya</h2><p>Tempel URL dari chat, iklan, redirect, atau catatan. Satu link per baris juga boleh.</p></div>
+            <span class="seed-count" id="seed-count">0 LINK</span>
+          </div>
+          <textarea id="seed-input" spellcheck="false" rows="5" placeholder="https://situs-mencurigakan.example/?from=source.example&#10;https://another.example/landing?redirect=https%3A%2F%2Ftarget.example"></textarea>
+          <div class="seed-footer">
+            <span>Link panjang dan parameter tracking tetap dibaca.</span>
+            <button class="button button-primary" id="discover-btn" type="button">Cari keterkaitan <span>↗</span></button>
+          </div>
+          <div class="seed-error" id="seed-feedback" role="status" aria-live="polite"></div>
+        </section>
 
-        <div class="content-grid">
-          <section class="panel intake-panel" aria-labelledby="intake-title">
-            <div class="panel-heading">
-              <div><div class="section-kicker">01 / INTAKE</div><h2 id="intake-title">Add public leads</h2><p>Paste one URL or domain per line. Bare domains receive an HTTPS scheme.</p></div>
-              <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></span>
+        <section class="method-strip" aria-label="Sumber discovery">
+          <div class="method-item"><span class="method-icon">01</span><div><strong>URL intelligence</strong><small>Redirect, from, affiliate, campaign ID</small></div><b>LOCAL</b></div>
+          <div class="method-item"><span class="method-icon">02</span><div><strong>Certificate logs</strong><small>Subdomain dari sertifikat publik</small></div><b>CT</b></div>
+          <div class="method-item"><span class="method-icon">03</span><div><strong>DNS correlation</strong><small>A, CNAME, dan nameserver</small></div><b>DNS</b></div>
+        </section>
+
+        <section class="results-section">
+          <div class="section-heading">
+            <div><div class="step-label">02 / DISCOVERY RESULTS</div><h2>Hasil penelusuran</h2><p id="result-subtitle">Belum ada pencarian. Masukkan seed URL untuk mulai.</p></div>
+            <div class="result-actions"><button class="button button-outline button-small" id="export-findings" type="button" disabled>Export hasil ↓</button><button class="button button-primary button-small" id="save-all" type="button" disabled>Simpan semua lead +</button></div>
+          </div>
+          <div class="result-stats">
+            <div class="result-stat"><small>SEED</small><strong id="stat-seeds">0</strong></div>
+            <div class="result-stat"><small>DOMAIN TERKAIT</small><strong id="stat-findings">0</strong></div>
+            <div class="result-stat"><small>REDIRECT / REFERRAL</small><strong id="stat-links">0</strong></div>
+            <div class="result-stat"><small>DNS / CERTIFICATE</small><strong id="stat-infra">0</strong></div>
+          </div>
+          <div class="results-layout">
+            <div class="finding-list" id="finding-list">
+              <div class="empty-results"><span class="empty-glyph">303</span><strong>Belum ada jejak yang dianalisis.</strong><p>Mulai dengan satu atau beberapa URL seed.</p></div>
             </div>
-            <label class="field-label" for="lead-input">URLS / DOMAINS</label>
-            <textarea id="lead-input" class="lead-input" rows="6" spellcheck="false" placeholder="https://example-site.id/promo&#10;another-domain.net&#10;https://subdomain.example.org"></textarea>
-            <div class="input-footer"><span id="line-count">0 lines · up to 20 per official bulk submission</span><button id="add-leads" class="button button-primary" type="button">Validate &amp; add <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-            <div id="intake-feedback" class="feedback" role="status" aria-live="polite"></div>
-            <div class="fine-print"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>This tool does not open, crawl, or probe submitted websites.</div>
-          </section>
-
-          <aside class="panel workflow-panel">
-            <div class="section-kicker">02 / WORKFLOW</div><h2>From lead to report</h2>
-            <ol class="workflow-list">
-              <li><span>1</span><div><strong>Collect</strong><p>Save a public URL and where the lead came from.</p></div></li>
-              <li><span>2</span><div><strong>Review</strong><p>Record observable evidence. Do not infer from a domain name alone.</p></div></li>
-              <li><span>3</span><div><strong>Prepare</strong><p>Only reviewed candidates with a source and evidence enter export batches.</p></div></li>
-              <li><span>4</span><div><strong>Submit manually</strong><p>Check cross-team duplicates in the official form before sending.</p></div></li>
-            </ol>
-            <a class="text-link" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Read the official rules <span aria-hidden="true">↗</span></a>
-          </aside>
-        </div>
-
-        <section class="recent-section"><div class="section-title-row"><div><div class="section-kicker">03 / LATEST ACTIVITY</div><h2>Recently added</h2></div><button class="button button-quiet" data-go="queue" type="button">Open full queue <span aria-hidden="true">→</span></button></div><div id="recent-list" class="recent-list"><div class="empty-state"><span class="empty-mark">303</span><strong>Your field notes start here.</strong><p>Paste a public lead above to build your review queue.</p></div></div></section>
+            <aside class="intel-aside">
+              <div class="aside-title"><span>↗</span> PIVOT TOOLS</div>
+              <p>Buka sumber intel publik untuk mengecek domain secara manual.</p>
+              <div id="pivot-links" class="pivot-links"><span class="muted-empty">Link pivot muncul setelah discovery.</span></div>
+              <div class="aside-note"><strong>Catatan penting</strong><p>Domain yang terhubung belum tentu satu pemilik atau satu operator. Cek bukti dan konteksnya dulu.</p></div>
+            </aside>
+          </div>
+          <div class="discovery-log" id="discovery-log" aria-live="polite">Menunggu input.</div>
+        </section>
       </section>
 
-      <section id="view-queue" class="view" aria-labelledby="queue-title">
-        <div class="page-heading compact-heading"><div><div class="eyebrow">RESEARCH WORKSPACE <span class="eyebrow-dot"></span> 04 / QUEUE</div><h1 id="queue-title">Candidate <em>queue.</em></h1><p class="page-lede">Review context, record sources, and prepare clean batches. A candidate is not a confirmed violation.</p></div></div>
+      <section class="view" id="view-leads">
+        <div class="page-title">
+          <div class="eyebrow"><span></span> REPORTING WORKSPACE / 02</div>
+          <h1>Lead <em>queue.</em></h1>
+          <p>Domain hasil discovery yang kamu simpan buat ditinjau dan disiapkan ke submission.</p>
+        </div>
         <div class="queue-toolbar">
-          <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="queue-search" type="search" placeholder="Search URL, source, notes…" autocomplete="off"></label>
-          <select id="queue-filter" class="filter-select" aria-label="Filter candidates"><option value="all">All candidates</option><option value="ready">Ready to export</option><option value="review">Needs review</option><option value="submitted">Marked submitted</option><option value="excluded">Excluded</option></select>
-          <button id="export-batch" class="button button-primary" type="button">Export next batch <span aria-hidden="true">↓</span></button>
+          <div class="queue-info"><strong id="queue-count">0 lead</strong><span>Validasi format mengikuti aturan submit.</span></div>
+          <div class="queue-actions"><button class="button button-outline button-small" id="export-json" type="button">Backup JSON ↓</button><button class="button button-primary button-small" id="export-batch" type="button">Export batch max 20 ↓</button></div>
         </div>
-        <div class="queue-summary"><span id="queue-summary-count">0 candidates</span><span>Local duplicate check only · official form remains authoritative</span></div>
-        <div id="queue-list" class="queue-list"><div class="empty-state"><span class="empty-mark">303</span><strong>No candidates in the queue.</strong><p>Add a few public leads from the overview to begin.</p></div></div>
-        <div class="queue-bottom"><button id="export-csv" class="button button-outline" type="button">Download CSV</button><button id="backup-button-bottom" class="button button-outline" type="button">Export JSON backup</button></div>
+        <div class="lead-list" id="lead-list"><div class="empty-results"><span class="empty-glyph">303</span><strong>Belum ada lead tersimpan.</strong><p>Simpan domain dari hasil discovery untuk masuk ke sini.</p></div></div>
       </section>
 
-      <section id="view-guide" class="view" aria-labelledby="guide-title">
-        <div class="page-heading compact-heading"><div><div class="eyebrow">SAFE RESEARCH PRACTICE <span class="eyebrow-dot"></span> 05 / FIELD GUIDE</div><h1 id="guide-title">Be precise.<br><em>Stay in bounds.</em></h1><p class="page-lede">Good reporting is about traceable evidence, not the number of alarming labels attached to a URL.</p></div></div>
+      <section class="view" id="view-guide">
+        <div class="page-title">
+          <div class="eyebrow"><span></span> PLAYBOOK / 03</div>
+          <h1>Gali jejaknya.<br><em>Jangan asal tuduh.</em></h1>
+          <p>303 menghubungkan sinyal publik. Bukan alat untuk membuktikan kepemilikan atau melakukan takedown.</p>
+        </div>
         <div class="guide-grid">
-          <article class="guide-card guide-card-accent"><span class="guide-number">01</span><h2>What counts as evidence?</h2><p>Observable, publicly accessible material that supports why a URL deserves review. Record what you saw, when you saw it, and where the information came from.</p><ul><li>Public page text or screenshots you lawfully captured.</li><li>Public advertisements or posts linking to the candidate.</li><li>Public warnings or references from credible sources.</li></ul></article>
-          <article class="guide-card"><span class="guide-number">02</span><h2>What not to do</h2><p>Do not attempt to prove a suspicion by interacting with a target system.</p><ul><li>No scanning, exploitation, credential testing, or account access.</li><li>No bypassing access controls or triggering transactions.</li><li>No collecting or storing personal or financial information.</li></ul></article>
-          <article class="guide-card"><span class="guide-number">03</span><h2>Use AI carefully</h2><p>AI can organize supplied evidence, but it must not invent observations or turn a weak signal into a verdict.</p><ul><li>Provide public evidence and its source, not only a bare domain.</li><li>Ask for uncertainty and alternative explanations.</li><li>Keep the organizer's decision separate from your assessment.</li></ul></article>
-          <article class="guide-card"><span class="guide-number">04</span><h2>Before every submission</h2><p>The official platform is the only place that can check whether another team already holds an entry.</p><ul><li>Review the URL and its normalized form.</li><li>Check cross-team duplicates in the official submission form.</li><li>Submit no more than 20 URLs in one bulk batch.</li></ul></article>
+          <article class="guide-card guide-highlight"><span>01</span><h2>URL & campaign clues</h2><p>Tool membaca parameter redirect, from/referrer, link tujuan, serta campaign ID yang muncul di beberapa seed.</p><small>Ini analisis teks lokal. Tidak mengunjungi situs.</small></article>
+          <article class="guide-card"><span>02</span><h2>Certificate Transparency</h2><p>Nama subdomain dicari dari catatan sertifikat TLS yang dipublikasikan. Cakupan hanya domain yang sama, bukan seluruh internet.</p><small>Nama di sertifikat bukan bukti satu operator.</small></article>
+          <article class="guide-card"><span>03</span><h2>DNS correlation</h2><p>DNS publik dipakai untuk melihat A, CNAME, dan nameserver. Infrastruktur bersama bisa terjadi karena CDN atau shared hosting.</p><small>IP atau nameserver sama adalah sinyal lemah.</small></article>
+          <article class="guide-card"><span>04</span><h2>Review & report</h2><p>Periksa domain, sumber, tanggal, dan bukti yang dapat diamati. Hanya simpan entri yang relevan dan ikuti aturan submission IMPHNEN.</p><small>Keputusan valid tetap milik panitia.</small></article>
         </div>
-        <div class="rules-strip"><div><strong>Competition constraints</strong><p>HTTP(S) · max 300 characters · no credentials · no explicit port · no IP address · no localhost</p></div><a class="button button-dark" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Open official rules <span aria-hidden="true">↗</span></a></div>
+        <div class="safety-banner"><strong>Boundaries</strong><p>Tidak ada port scanning, crawling massal, exploit, login testing, bypass, maupun auto-submit. 303 hanya menggunakan input yang kamu berikan dan sumber intel publik yang memang ditujukan untuk lookup.</p><a href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Baca aturan resmi ↗</a></div>
       </section>
 
-      <footer class="main-footer"><span>303 FIELDKIT · BUILT FOR CAREFUL REPORTING</span><span>NOT AFFILIATED WITH OR ENDORSED BY IMPHNEN</span></footer>
+      <footer class="footer"><span>303 / SIGNAL HUNT</span><span>TOOLS KOMUNITAS · TIDAK BERAFILIASI DENGAN IMPHNEN</span></footer>
     </main>
   </div>
-
-  <dialog id="candidate-dialog" class="candidate-dialog">
-    <form method="dialog" class="dialog-topbar"><div><div class="section-kicker">CANDIDATE RECORD</div><span id="dialog-title" class="dialog-title">Review URL</span></div><button class="icon-button" aria-label="Close dialog" value="cancel" type="submit">×</button></form>
-    <div class="dialog-content">
-      <div class="record-url" id="record-url"></div><div class="normalization-note"><span>Normalized key</span><code id="record-normalized"></code></div>
-      <input id="record-id" type="hidden">
-      <label class="field-label" for="record-category">SUSPECTED CATEGORY</label>
-      <select id="record-category" class="form-control"><option value="Online gambling">Online gambling / judol</option><option value="Illegal lending">Illegal lending / pinjol</option><option value="Phishing or scam">Phishing / scam</option><option value="Other">Other</option><option value="Uncategorized">Uncategorized</option></select>
-      <label class="field-label" for="record-assessment">YOUR EVIDENCE ASSESSMENT</label>
-      <select id="record-assessment" class="form-control"><option value="unreviewed">Not reviewed</option><option value="indicated">Suspicious indicators observed</option><option value="insufficient">Insufficient evidence</option><option value="benign">No indication observed</option></select>
-      <p class="field-hint">This is your research assessment, not a legal finding or the organizer's verdict.</p>
-      <label class="field-label" for="record-source">PUBLIC SOURCE REFERENCE</label>
-      <input id="record-source" class="form-control" type="url" placeholder="https://source.example/article" autocomplete="off">
-      <p class="field-hint">Link to a public post, warning, report, or other source. Do not include private data.</p>
-      <label class="field-label" for="record-evidence">OBSERVATIONS / EVIDENCE</label>
-      <textarea id="record-evidence" class="form-control evidence-input" rows="5" maxlength="1200" placeholder="Describe only what is publicly observable. Include date/context where useful."></textarea>
-      <div class="dialog-actions"><button id="copy-ai-prompt" class="button button-outline" type="button">Copy AI review prompt</button><button id="save-record" class="button button-primary" type="button">Save review</button></div>
-      <div id="record-ready-note" class="ready-note"></div>
-      <div class="dialog-secondary-actions"><button id="mark-submitted" class="text-button" type="button">Mark as manually submitted</button><button id="exclude-record" class="text-button text-danger" type="button">Exclude candidate</button><button id="delete-record" class="text-button text-danger" type="button">Delete record</button></div>
-    </div>
-  </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="./url-rules.js" defer></script>
+  <script src="./discovery-core.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
