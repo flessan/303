@@ -6,6 +6,6 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#edf7ff",
-  "theme_color": "#f5f1e8",
+  "theme_color": "#edf7ff",
   "icons": [{"src":"./assets/303-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
