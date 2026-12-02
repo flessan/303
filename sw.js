@@ -1,4 +1,4 @@
-const CACHE_NAME = "303-signal-hunt-v4";
+const CACHE_NAME = "303-signal-hunt-v5";
 const CACHE_PREFIX = "303-signal-hunt-";
 const CORE_ASSETS = [
   "./",
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   "./app.js",
   "./url-rules.js",
   "./discovery-core.js",
+  "./traversal-core.js",
   "./manifest.webmanifest",
   "./assets/303-mark.svg"
 ];
