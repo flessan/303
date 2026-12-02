@@ -1,4 +1,4 @@
-const CACHE_NAME = "303-signal-hunt-v2";
+const CACHE_NAME = "303-signal-hunt-v3";
 const CORE_ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./url-rules.js", "./discovery-core.js", "./manifest.webmanifest", "./assets/303-mark.svg"];
 
 self.addEventListener("install", (event) => {
