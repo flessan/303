@@ -413,3 +413,18 @@ textarea.dialog-control { resize: vertical; line-height: 1.6; }
 }
 
 .dialog-body .dialog-warning { margin-top: 7px; }
+
+
+/* Bounded multi-hop investigation controls */
+.pivot-hint { margin: -9px 0 14px; color: #8197af; font-size: 9px; line-height: 1.6; }
+.depth-chip { flex: 0 0 auto; padding: 4px 7px; border-radius: 7px; background: #e7f1ff; color: #346db2; font: 800 8px ui-monospace,monospace; }
+.finding-actions { flex-wrap: wrap; justify-content: flex-end; }
+.mini-button:disabled { opacity: .48; cursor: not-allowed; }
+.mini-button.pivot-action { border-color: #d9c36e; background: #fff8d9; color: #80651d; }
+.mini-button.pivot-action:not(:disabled):hover { border-color: #d9af36; background: #fff0b8; color: #684e10; }
+.graph-node.pivot-node rect { fill: #fff3ca; stroke: #e6c65f; }
+.results-actions { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .results-actions { width: 100%; }
+  .results-actions .button { flex: 1 1 auto; }
+}
