@@ -15,7 +15,7 @@ test("normalizes scheme, www, host case, query, fragment, and trailing slash", (
   assert.equal(first.valid, true);
   assert.equal(first.normalized, "example.com/path/Case");
   assert.equal(first.normalized, second.normalized);
-  assert.equal(first.submissionUrl, "https://example.com/path/Case");
+  assert.equal(first.submissionUrl, "https://www.Example.COM/path/Case/?utm_source=feed#top");
 });
 
 test("keeps path case significant", () => {
