@@ -24,7 +24,7 @@ test("unwraps encoded URLs and bare domains", () => {
   assert.equal(domainFromValue("b7r.swiftjosnode.com").host, "b7r.swiftjosnode.com");
 });
 test("does not treat arbitrary tracking-token fragments as domains", () => {
-  assert.equal(domainFromValue("opaque-click-token,com.worlddance.drama,video").host, undefined);
+  assert.equal(domainFromValue("opaque-click-token,com.worlddance.drama,video"), null);
 });
 
 test("finds redirect and referral domains", () => {
