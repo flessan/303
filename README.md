@@ -13,3 +13,5 @@ python -m http.server 4173
 Buka http://localhost:4173.
 
 Passive lookup only. Bukan alat scan, hack, atau takedown. Tidak berafiliasi dengan IMPHNEN.
+
+Pilih kandidat sebagai pivot untuk penelusuran bertingkat. Batasnya 3 lapisan, maksimal 5 pivot per batch, dan 15 pivot per sesi agar lookup publik tetap terkendali.
