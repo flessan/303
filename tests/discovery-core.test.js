@@ -45,3 +45,16 @@ test("correlates shared campaign IDs but ignores click IDs", () => {
   assert.ok(findings.find((item) => item.domain === "second.example").signals.some((signal) => signal.type === "shared-campaign"));
   assert.equal(findings.some((item) => item.domain === "click-one"), false);
 });
+
+test("preserves a full redirect target URL for lead export", () => {
+  const seed = parseSeed("https://tracker.example/?redirect=https%3A%2F%2Flanding.example.net%2Foffer%3Fcampaign%3Done");
+  const finding = analyzeSeeds([seed]).findings.find((item) => item.domain === "landing.example.net");
+  assert.equal(finding.url, "https://landing.example.net/offer?campaign=one");
+});
+
+test("rejects non-http schemes, credentials, ports and whitespace in embedded values", () => {
+  assert.equal(domainFromValue("ftp://landing.example.net"), null);
+  assert.equal(domainFromValue("https://user:secret@landing.example.net"), null);
+  assert.equal(domainFromValue("https://landing.example.net:8443"), null);
+  assert.equal(domainFromValue("landing.example.net extra"), null);
+});
