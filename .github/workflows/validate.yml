@@ -21,10 +21,13 @@ jobs:
           node --check app.js
           node --check url-rules.js
           node --check discovery-core.js
+          node --check traversal-core.js
           node --check sw.js
       - name: Run URL validation tests
         run: node --test tests/url-rules.test.js
       - name: Run discovery tests
         run: node --test tests/discovery-core.test.js
+      - name: Run traversal tests
+        run: node --test tests/traversal-core.test.js
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
