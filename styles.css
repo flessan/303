@@ -130,3 +130,8 @@ h1 em { color: var(--teal); font-family: Georgia,serif; font-weight: 500; font-s
   .finding-card { padding:12px; } .finding-footer { align-items:flex-start; flex-direction:column; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+
+.pattern-notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.pattern-title { align-self: center; color: #899087; font: 9px ui-monospace,monospace; letter-spacing: .7px; }
+.pattern-chip { padding: 6px 8px; border: 1px solid #e0d8c8; border-radius: 7px; background: #f1eadb; color: #786a50; font-size: 9px; }
+.pattern-chip strong { color: #5f543e; font-family: ui-monospace,monospace; font-weight: 600; }
