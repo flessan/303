@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f1e8">
-  <meta name="description" content="303 — passive OSINT link discovery untuk riset dan pelaporan situs mencurigakan.">
-  <title>303 — Signal Hunt</title>
+  <meta name="theme-color" content="#edf7ff">
+  <meta name="description" content="303 Signal Hunt — tools komunitas untuk menelusuri jejak publik di balik link mencurigakan.">
+  <title>303 Signal Hunt — Temukan jejaknya</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/303-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -13,120 +13,270 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#discover">
-        <span class="brand-mark">303</span>
-        <span><strong>303</strong><small>SIGNAL HUNT</small></span>
+      <a class="brand" href="#discover" aria-label="303 Signal Hunt">
+        <span class="brand-mark"><span>303</span></span>
+        <span class="brand-copy"><strong>signal hunt</strong><small>COMMUNITY FIELDKIT</small></span>
       </a>
+
       <div class="nav-caption">RUANG KERJA</div>
       <nav class="nav-list" aria-label="Navigasi utama">
-        <button class="nav-item active" data-view="discover" type="button"><span class="nav-icon">⌕</span> Discovery</button>
-        <button class="nav-item" data-view="leads" type="button"><span class="nav-icon">▤</span> Lead queue <span class="nav-count" id="lead-count">0</span></button>
-        <button class="nav-item" data-view="guide" type="button"><span class="nav-icon">ⓘ</span> Cara kerja</button>
+        <button class="nav-item active" data-view="discover" type="button">
+          <span class="nav-symbol">⌕</span><span>Discovery</span><span class="nav-pip"></span>
+        </button>
+        <button class="nav-item" data-view="leads" type="button">
+          <span class="nav-symbol">▤</span><span>Lead queue</span><span class="nav-count" id="lead-count">0</span>
+        </button>
+        <button class="nav-item" data-view="guide" type="button">
+          <span class="nav-symbol">ⓘ</span><span>Field guide</span>
+        </button>
       </nav>
+
       <div class="sidebar-bottom">
-        <div class="local-card">
-          <div class="local-card-top"><span class="local-dot"></span> PASSIVE MODE</div>
-          <strong>Tanpa nyentuh target.</strong>
-          <p>Yang dicek cuma teks URL, DNS publik, dan catatan sertifikat. Situs target tidak dibuka atau discan.</p>
+        <div class="sidebar-note">
+          <div class="note-stamp">PUBLIC<br>DATA ONLY</div>
+          <strong>Riset bareng, tetap waras.</strong>
+          <p>303 cuma membaca jejak publik. Nggak ada scan port, exploit, atau buka situs target.</p>
         </div>
-        <a class="sidebar-link" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Aturan hackathon ↗</a>
-        <div class="sidebar-foot">303 FIELDKIT <span>·</span> v0.2.0</div>
+        <a class="sidebar-event" href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">
+          <span>Hackathon brief</span><b>↗</b>
+        </a>
+        <div class="sidebar-foot"><span class="online-dot"></span> 303 SIGNAL HUNT <span>·</span> v0.3.0</div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="crumb"><span>303</span><span>/</span><strong id="view-label">Discovery</strong></div>
-        <div class="top-actions"><span class="privacy-tag"><i></i> DATA LOKAL</span><button class="button button-quiet button-small" id="backup-btn" type="button">Backup data ↓</button></div>
+        <div class="breadcrumb"><span>303</span><span class="crumb-slash">/</span><strong id="view-label">Discovery</strong></div>
+        <div class="topbar-actions">
+          <span class="privacy-pill"><i></i> LOCAL WORKSPACE</span>
+          <button class="icon-text-button" id="backup-btn" type="button" title="Download backup">Backup <span>↓</span></button>
+          <button class="icon-text-button" id="restore-btn" type="button" title="Restore backup">Restore <span>↥</span></button>
+          <input id="restore-file" type="file" accept="application/json,.json" hidden>
+        </div>
       </header>
 
       <section class="view active" id="view-discover">
-        <div class="hero">
+        <section class="hero">
           <div class="hero-copy">
-            <div class="eyebrow"><span></span> OSINT WORKSPACE / 01</div>
-            <h1>Jejak satu link.<br><em>Temukan jaringannya.</em></h1>
-            <p>Masukkan link mencurigakan, kumpulkan jejak domain yang nyambung, lalu pilah mana yang layak dilaporkan.</p>
-          </div>
-          <div class="hero-mark" aria-hidden="true"><span>303</span><small>FOLLOW<br>THE SIGNAL</small></div>
-        </div>
-
-        <section class="seed-panel">
-          <div class="panel-top">
-            <div><div class="step-label">01 / SEED INPUT</div><h2>Mulai dari link yang kamu punya</h2><p>Tempel URL dari chat, iklan, redirect, atau catatan. Satu link per baris juga boleh.</p></div>
-            <span class="seed-count" id="seed-count">0 LINK</span>
-          </div>
-          <textarea id="seed-input" spellcheck="false" rows="5" placeholder="https://situs-mencurigakan.example/?from=source.example&#10;https://another.example/landing?redirect=https%3A%2F%2Ftarget.example"></textarea>
-          <div class="seed-footer">
-            <span>Link panjang dan parameter tracking tetap dibaca.</span>
-            <button class="button button-primary" id="discover-btn" type="button">Cari keterkaitan <span>↗</span></button>
-          </div>
-          <div class="seed-error" id="seed-feedback" role="status" aria-live="polite"></div>
-        </section>
-
-        <section class="method-strip" aria-label="Sumber discovery">
-          <div class="method-item"><span class="method-icon">01</span><div><strong>URL intelligence</strong><small>Redirect, from, affiliate, campaign ID</small></div><b>LOCAL</b></div>
-          <div class="method-item"><span class="method-icon">02</span><div><strong>Certificate logs</strong><small>Subdomain dari sertifikat publik</small></div><b>CT</b></div>
-          <div class="method-item"><span class="method-icon">03</span><div><strong>DNS correlation</strong><small>A, CNAME, dan nameserver</small></div><b>DNS</b></div>
-        </section>
-
-        <section class="results-section">
-          <div class="section-heading">
-            <div><div class="step-label">02 / DISCOVERY RESULTS</div><h2>Hasil penelusuran</h2><p id="result-subtitle">Belum ada pencarian. Masukkan seed URL untuk mulai.</p></div>
-            <div class="result-actions"><button class="button button-outline button-small" id="export-findings" type="button" disabled>Export hasil ↓</button><button class="button button-primary button-small" id="save-all" type="button" disabled>Simpan semua lead +</button></div>
-          </div>
-          <div class="result-stats">
-            <div class="result-stat"><small>SEED</small><strong id="stat-seeds">0</strong></div>
-            <div class="result-stat"><small>DOMAIN TERKAIT</small><strong id="stat-findings">0</strong></div>
-            <div class="result-stat"><small>REDIRECT / REFERRAL</small><strong id="stat-links">0</strong></div>
-            <div class="result-stat"><small>DNS / CERTIFICATE</small><strong id="stat-infra">0</strong></div>
-          </div>
-          <div class="pattern-notes" id="pattern-notes"></div>
-          <div class="results-layout">
-            <div class="finding-list" id="finding-list">
-              <div class="empty-results"><span class="empty-glyph">303</span><strong>Belum ada jejak yang dianalisis.</strong><p>Mulai dengan satu atau beberapa URL seed.</p></div>
+            <div class="eyebrow"><span class="eyebrow-mark">✳</span> TOOLS KOMUNITAS · PASSIVE OSINT</div>
+            <h1>Satu link masuk.<br><span>Jaringannya kebuka.</span></h1>
+            <p>Mulai dari link yang kamu temukan di chat, iklan, atau laporan. 303 bantu ngumpulin petunjuk publik biar kamu nggak nyari satu-satu.</p>
+            <div class="hero-tags">
+              <span class="hero-tag tag-blue">URL intelligence</span>
+              <span class="hero-tag tag-yellow">No backend needed</span>
+              <span class="hero-tag tag-outline">Pages-ready</span>
             </div>
+          </div>
+          <div class="hero-doodle" aria-label="303 follow the signal">
+            <span class="doodle-star">✳</span>
+            <div class="doodle-card"><strong>303</strong><small>FOLLOW THE<br>SIGNAL, NOT THE HYPE.</small></div>
+            <span class="doodle-caption">Kepo boleh.<br>Asal pakai bukti.</span>
+          </div>
+        </section>
+
+        <section class="seed-panel" aria-labelledby="seed-title">
+          <div class="panel-heading">
+            <div>
+              <div class="section-kicker"><span>01</span> SEED INPUT</div>
+              <h2 id="seed-title">Drop link yang mau ditelusuri.</h2>
+              <p>Tempel satu URL, banyak URL, atau langsung satu blok chat WhatsApp. Timestamp dan nama pengirim bakal dilewati.</p>
+            </div>
+            <div class="seed-counter"><strong id="seed-count">0</strong><small>/ 8 seed</small></div>
+          </div>
+
+          <label class="sr-only" for="seed-input">Daftar URL untuk ditelusuri</label>
+          <textarea id="seed-input" spellcheck="false" rows="5" placeholder="https://domain-contoh.id/?from=traffic.example&#10;[28/05/26 22.16] Thio: https://another.example/?redirect=https%3A%2F%2Ftarget.example"></textarea>
+
+          <div class="input-helper">
+            <span class="helper-dot"></span>
+            <span>URL panjang dan parameter tracking tetap dibaca. Maksimal 8 seed per run.</span>
+            <span class="helper-spacer"></span>
+            <button class="text-button" id="demo-btn" type="button">Coba contoh</button>
+            <button class="text-button" id="clear-btn" type="button">Bersihkan</button>
+          </div>
+
+          <div class="lookup-options">
+            <span class="options-label">SUMBER LOOKUP</span>
+            <label class="option-toggle"><input id="lookup-ct" type="checkbox" checked><span class="toggle-ui"></span><span><b>Certificate logs</b><small>Subdomain publik</small></span></label>
+            <label class="option-toggle"><input id="lookup-dns" type="checkbox" checked><span class="toggle-ui"></span><span><b>DNS records</b><small>A, AAAA, NS, CNAME</small></span></label>
+            <span class="options-note">Lookup domain saja · bukan fetch target</span>
+          </div>
+
+          <div class="seed-footer">
+            <div class="seed-feedback" id="seed-feedback" role="status" aria-live="polite">Siap menerima link. Maksimal 8 seed dalam satu pencarian.</div>
+            <button class="button button-primary" id="discover-btn" type="button">
+              <span class="button-spark">✦</span> Mulai berburu <span class="button-arrow">↗</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="method-strip" aria-label="Metode discovery">
+          <article class="method-card">
+            <span class="method-number">01</span><span class="method-illustration illustration-link">↗</span>
+            <div><strong>Jejak di URL</strong><small>Redirect, referral, dan campaign ID.</small></div>
+            <span class="method-type">LOCAL</span>
+          </article>
+          <article class="method-card">
+            <span class="method-number">02</span><span class="method-illustration illustration-cert">▤</span>
+            <div><strong>Certificate logs</strong><small>Nama subdomain dari sertifikat publik.</small></div>
+            <span class="method-type">CT</span>
+          </article>
+          <article class="method-card">
+            <span class="method-number">03</span><span class="method-illustration illustration-dns">⌘</span>
+            <div><strong>Jejak DNS</strong><small>Record yang mungkin dipakai bersama.</small></div>
+            <span class="method-type">DNS</span>
+          </article>
+        </section>
+
+        <section class="results-section" aria-labelledby="results-title">
+          <div class="results-heading">
+            <div>
+              <div class="section-kicker"><span>02</span> HASIL PENELUSURAN</div>
+              <h2 id="results-title">Oke, siapa aja yang nyambung?</h2>
+              <p id="result-subtitle">Hasil pencarian bakal muncul di sini. Petunjuk, bukan vonis.</p>
+            </div>
+            <div class="results-actions">
+              <button class="button button-secondary" id="export-findings" type="button" disabled>Export hasil ↓</button>
+              <button class="button button-primary" id="save-all" type="button" disabled>Simpan semua lead <span>+</span></button>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-card stat-blue"><small>SEED DICEK</small><strong id="stat-seeds">0</strong><span>Link awal</span></div>
+            <div class="stat-card"><small>DOMAIN KANDIDAT</small><strong id="stat-findings">0</strong><span>Jejak yang muncul</span></div>
+            <div class="stat-card"><small>URL / CAMPAIGN</small><strong id="stat-links">0</strong><span>Petunjuk langsung</span></div>
+            <div class="stat-card"><small>INFRA / SERTIFIKAT</small><strong id="stat-infra">0</strong><span>Petunjuk teknis</span></div>
+          </div>
+
+          <div class="pattern-notes" id="pattern-notes"></div>
+
+          <div class="results-workspace">
+            <div class="results-main">
+              <div class="result-tabs">
+                <div class="tab-switch" role="tablist" aria-label="Tampilan hasil">
+                  <button class="result-tab active" data-result-tab="graph" type="button" role="tab" aria-selected="true">Peta relasi <span>✳</span></button>
+                  <button class="result-tab" data-result-tab="list" type="button" role="tab" aria-selected="false">Daftar domain</button>
+                </div>
+                <span class="result-count" id="result-count">0 kandidat</span>
+              </div>
+
+              <div class="graph-panel" id="graph-panel">
+                <div class="graph-toolbar">
+                  <div><strong>Relationship map</strong><small>Garis menunjukkan asal petunjuk. Klik node buat detail.</small></div>
+                  <span class="graph-key"><i></i> Seed <b></b> Kandidat</span>
+                </div>
+                <div class="graph-canvas" id="relationship-graph">
+                  <div class="graph-empty"><span class="empty-orbit">303</span><strong>Belum ada peta relasi.</strong><p>Masukkan seed URL lalu mulai discovery.</p></div>
+                </div>
+                <div class="graph-detail" id="graph-detail"><span class="detail-placeholder">Pilih node di peta untuk melihat petunjuknya.</span></div>
+              </div>
+
+              <div class="list-panel" id="list-panel" hidden>
+                <div class="list-toolbar">
+                  <label class="search-box"><span>⌕</span><input id="finding-search" type="search" placeholder="Cari domain atau sinyal…" autocomplete="off"></label>
+                  <select id="finding-filter" aria-label="Filter hasil">
+                    <option value="all">Semua sinyal</option>
+                    <option value="direct">URL & campaign</option>
+                    <option value="certificate">Certificate logs</option>
+                    <option value="dns">DNS</option>
+                    <option value="strong">Sinyal kuat</option>
+                  </select>
+                </div>
+                <div class="finding-list" id="finding-list">
+                  <div class="graph-empty"><strong>Daftar domain masih kosong.</strong><p>Hasil discovery akan masuk di sini.</p></div>
+                </div>
+              </div>
+            </div>
+
             <aside class="intel-aside">
-              <div class="aside-title"><span>↗</span> PIVOT TOOLS</div>
-              <p>Buka sumber intel publik untuk mengecek domain secara manual.</p>
-              <div id="pivot-links" class="pivot-links"><span class="muted-empty">Link pivot muncul setelah discovery.</span></div>
-              <div class="aside-note"><strong>Catatan penting</strong><p>Domain yang terhubung belum tentu satu pemilik atau satu operator. Cek bukti dan konteksnya dulu.</p></div>
+              <div class="aside-top"><span class="aside-icon">↗</span><div><strong>Pivot tools</strong><small>Telusuri sumber publik lain</small></div></div>
+              <p>Shortcut untuk cek domain di layanan intel publik. Buka manual, tanpa auto-crawl.</p>
+              <div id="pivot-links" class="pivot-links"><span class="muted-empty">Pivot akan muncul setelah pencarian.</span></div>
+              <div class="aside-note"><span>⚑</span><div><strong>Jangan asal tuduh.</strong><p>Hosting, CDN, IP, atau nameserver yang sama bukan otomatis berarti satu operator.</p></div></div>
             </aside>
           </div>
-          <div class="discovery-log" id="discovery-log" aria-live="polite">Menunggu input.</div>
+          <div class="discovery-status" id="discovery-log" aria-live="polite"><span class="status-dot"></span> Menunggu input.</div>
         </section>
       </section>
 
       <section class="view" id="view-leads">
-        <div class="page-title">
+        <div class="page-heading">
           <div class="eyebrow"><span></span> REPORTING WORKSPACE / 02</div>
-          <h1>Lead <em>queue.</em></h1>
-          <p>Domain hasil discovery yang kamu simpan buat ditinjau dan disiapkan ke submission.</p>
+          <h1>Lead <span>stash.</span></h1>
+          <p>Domain yang kamu simpan buat dicek ulang, dirapikan, dan disiapkan ke submission.</p>
         </div>
-        <div class="queue-toolbar">
-          <div class="queue-info"><strong id="queue-count">0 lead</strong><span>Validasi format mengikuti aturan submit.</span></div>
-          <div class="queue-actions"><button class="button button-outline button-small" id="export-json" type="button">Backup JSON ↓</button><button class="button button-primary button-small" id="export-batch" type="button">Export batch max 20 ↓</button></div>
+        <div class="queue-summary">
+          <div><strong id="queue-count">0 lead</strong><span>Disimpan di browser ini.</span></div>
+          <div class="queue-actions">
+            <button class="button button-secondary" id="export-csv" type="button">Export CSV ↓</button>
+            <button class="button button-secondary" id="export-json" type="button">Backup JSON ↓</button>
+            <button class="button button-primary" id="export-batch" type="button">Export batch · max 20 ↓</button>
+          </div>
         </div>
-        <div class="lead-list" id="lead-list"><div class="empty-results"><span class="empty-glyph">303</span><strong>Belum ada lead tersimpan.</strong><p>Simpan domain dari hasil discovery untuk masuk ke sini.</p></div></div>
+        <div class="queue-filters">
+          <label class="search-box"><span>⌕</span><input id="lead-search" type="search" placeholder="Cari domain, sumber, atau catatan…" autocomplete="off"></label>
+          <select id="lead-filter" aria-label="Filter lead">
+            <option value="all">Semua lead</option>
+            <option value="saved">Belum direview</option>
+            <option value="reviewed">Sudah direview</option>
+            <option value="submitted">Sudah disubmit</option>
+            <option value="excluded">Dikecualikan</option>
+          </select>
+        </div>
+        <div class="lead-list" id="lead-list">
+          <div class="graph-empty"><span class="empty-orbit">303</span><strong>Belum ada lead tersimpan.</strong><p>Simpan domain dari hasil discovery untuk masuk ke sini.</p></div>
+        </div>
+        <p class="queue-footnote">Export hanya mengambil lead yang belum dikecualikan atau ditandai sudah disubmit. Tetap cek duplikasi di form resmi.</p>
       </section>
 
       <section class="view" id="view-guide">
-        <div class="page-title">
-          <div class="eyebrow"><span></span> PLAYBOOK / 03</div>
-          <h1>Gali jejaknya.<br><em>Jangan asal tuduh.</em></h1>
-          <p>303 menghubungkan sinyal publik. Bukan alat untuk membuktikan kepemilikan atau melakukan takedown.</p>
+        <div class="page-heading">
+          <div class="eyebrow"><span></span> FIELD GUIDE / 03</div>
+          <h1>Gali jejaknya.<br><span>Jangan asal nuduh.</span></h1>
+          <p>303 bantu ngumpulin petunjuk publik. Hasil korelasi tetap perlu konteks dan verifikasi manusia.</p>
         </div>
         <div class="guide-grid">
-          <article class="guide-card guide-highlight"><span>01</span><h2>URL & campaign clues</h2><p>Tool membaca parameter redirect, from/referrer, link tujuan, serta campaign ID yang muncul di beberapa seed.</p><small>Ini analisis teks lokal. Tidak mengunjungi situs.</small></article>
-          <article class="guide-card"><span>02</span><h2>Certificate Transparency</h2><p>Nama subdomain dicari dari catatan sertifikat TLS yang dipublikasikan. Cakupan hanya domain yang sama, bukan seluruh internet.</p><small>Nama di sertifikat bukan bukti satu operator.</small></article>
-          <article class="guide-card"><span>03</span><h2>DNS correlation</h2><p>DNS publik dipakai untuk melihat A, CNAME, dan nameserver. Infrastruktur bersama bisa terjadi karena CDN atau shared hosting.</p><small>IP atau nameserver sama adalah sinyal lemah.</small></article>
-          <article class="guide-card"><span>04</span><h2>Review & report</h2><p>Periksa domain, sumber, tanggal, dan bukti yang dapat diamati. Hanya simpan entri yang relevan dan ikuti aturan submission IMPHNEN.</p><small>Keputusan valid tetap milik panitia.</small></article>
+          <article class="guide-card guide-blue"><span class="guide-index">01</span><h2>URL intelligence</h2><p>Membaca parameter redirect, referral, domain yang tertanam, dan campaign ID yang sama di beberapa seed.</p><small>Diolah lokal di browser. URL target tidak dibuka.</small></article>
+          <article class="guide-card guide-yellow"><span class="guide-index">02</span><h2>Certificate Transparency</h2><p>Mencari hostname dari sertifikat TLS yang tercatat di log publik, dibatasi pada domain seed.</p><small>Subdomain di sertifikat bukan bukti kepemilikan yang sama.</small></article>
+          <article class="guide-card guide-white"><span class="guide-index">03</span><h2>DNS correlation</h2><p>Membandingkan record A, AAAA, NS, dan CNAME untuk menemukan kemungkinan infrastruktur bersama.</p><small>CDN dan shared hosting sering dipakai banyak pihak.</small></article>
+          <article class="guide-card guide-white"><span class="guide-index">04</span><h2>Evidence first</h2><p>Simpan hanya kandidat yang punya konteks. Catat sumber publik, tanggal, dan alasan domain dianggap relevan.</p><small>Keputusan valid tetap milik panitia hackathon.</small></article>
         </div>
-        <div class="safety-banner"><strong>Boundaries</strong><p>Tidak ada port scanning, crawling massal, exploit, login testing, bypass, maupun auto-submit. 303 hanya menggunakan input yang kamu berikan dan sumber intel publik yang memang ditujukan untuk lookup.</p><a href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Baca aturan resmi ↗</a></div>
+        <div class="boundaries-card">
+          <div><span class="boundary-sticker">KEEP IT<br>PASSIVE</span></div>
+          <div><strong>Batasan 303</strong><p>Tidak melakukan port scanning, crawling ke situs target, exploit, login testing, bypass, transaksi, ataupun auto-submit. Lookup dilakukan ke penyedia data publik untuk domain yang kamu masukkan.</p><a href="https://imphnen.dev/hackaton-anti-judol/info" target="_blank" rel="noreferrer">Baca aturan resmi hackathon ↗</a></div>
+        </div>
       </section>
 
-      <footer class="footer"><span>303 / SIGNAL HUNT</span><span>TOOLS KOMUNITAS · TIDAK BERAFILIASI DENGAN IMPHNEN</span></footer>
+      <footer class="footer">
+        <span>303 SIGNAL HUNT <i>·</i> BUILT FOR THE COMMUNITY</span>
+        <span>PROYEK INDEPENDEN · TIDAK BERAFILIASI DENGAN IMPHNEN</span>
+      </footer>
     </main>
   </div>
+
+  <dialog class="lead-dialog" id="lead-dialog">
+    <form method="dialog" class="dialog-header">
+      <div><div class="section-kicker">LEAD RECORD</div><strong id="dialog-title">Review kandidat</strong></div>
+      <button class="dialog-close" value="cancel" aria-label="Tutup">×</button>
+    </form>
+    <div class="dialog-body">
+      <div class="dialog-domain" id="dialog-domain"></div>
+      <div class="dialog-source" id="dialog-source"></div>
+      <input id="dialog-lead-id" type="hidden">
+      <label class="dialog-label" for="dialog-status">STATUS</label>
+      <select class="dialog-control" id="dialog-status">
+        <option value="saved">Belum direview</option>
+        <option value="reviewed">Sudah direview</option>
+        <option value="submitted">Sudah disubmit manual</option>
+        <option value="excluded">Dikecualikan</option>
+      </select>
+      <label class="dialog-label" for="dialog-notes">CATATAN REVIEW</label>
+      <textarea class="dialog-control" id="dialog-notes" rows="4" maxlength="1500" placeholder="Tulis konteks, sumber, dan observasi yang bisa diverifikasi."></textarea>
+      <div class="dialog-warning">Catatan ini tersimpan di browser lokal. Jangan masukkan data pribadi atau kredensial.</div>
+      <div class="dialog-actions"><button class="button button-primary" id="save-lead-record" type="button">Simpan perubahan</button><button class="button button-danger" id="delete-lead-record" type="button">Hapus lead</button></div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="./url-rules.js" defer></script>
   <script src="./discovery-core.js" defer></script>
