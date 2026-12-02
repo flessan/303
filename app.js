@@ -18,7 +18,7 @@
     leads: [],
     busy: false,
     cancelRequested: false,
-    abortController: null,
+    abortControllers: new Set(),
     selectedDomain: null,
     resultTab: "graph",
     toastTimer: null
@@ -214,7 +214,7 @@
 
   async function fetchJson(url, timeoutMs) {
     const controller = new AbortController();
-    state.abortController = controller;
+    state.abortControllers.add(controller);
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
@@ -229,7 +229,7 @@
       return await response.json();
     } finally {
       window.clearTimeout(timer);
-      if (state.abortController === controller) state.abortController = null;
+      state.abortControllers.delete(controller);
     }
   }
 
@@ -631,7 +631,7 @@
   async function startDiscovery() {
     if (state.busy) {
       state.cancelRequested = true;
-      if (state.abortController) state.abortController.abort();
+      for (const controller of state.abortControllers) controller.abort();
       els.discoverBtn.textContent = "Menghentikan…";
       setStatus("Menghentikan lookup aktif…", true);
       return;
@@ -702,7 +702,7 @@
     const cancelled = state.cancelRequested;
     state.busy = false;
     state.cancelRequested = false;
-    state.abortController = null;
+
     els.discoverBtn.disabled = false;
     els.discoverBtn.innerHTML = '<span class="button-spark">✦</span> Mulai berburu <span class="button-arrow">↗</span>';
     renderFindings();
