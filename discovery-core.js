@@ -3,7 +3,7 @@
   const URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
   const TRAILING_PUNCTUATION = /[.,;:!?)}\]]+$/;
   const REDIRECT_KEYS = new Set(["url","u","target","dest","destination","redirect","redirect_url","redirect_uri","next","continue","link","out","to","return","return_to"]);
-  const REFERRAL_KEYS = new Set(["from","source","origin","ref","referrer","publisher"]);
+  const REFERRAL_KEYS = new Set(["from","source","origin","ref","referrer","publisher","utm_source","traffic_source"]);
   const CAMPAIGN_KEYS = new Set(["utm_campaign","utm_id","campaign","campaign_id","aff_id","affiliate_id"]);
   const CLICK_KEYS = new Set(["ttclid","fbclid","gclid","gaid","click_id","clickid","opera_click_id","uuid"]);
   const SHARED_HOSTING_SUFFIXES = ["pages.dev","workers.dev","github.io","vercel.app","netlify.app","web.app","firebaseapp.com","blogspot.com","wordpress.com","cloudfront.net","herokuapp.com","azurewebsites.net","onrender.com","fly.dev","glitch.me","repl.co","surge.sh","wixsite.com","weebly.com","myshopify.com"];
@@ -55,19 +55,22 @@
   }
   function domainFromValue(value) {
     const decoded = decodeRepeated(value).trim().replace(/^['"]|['"]$/g, "");
-    if (!decoded || /\\s/.test(decoded) || decoded.includes(",")) return null;
+    if (!decoded || /\s/.test(decoded) || decoded.includes(",")) return null;
     const candidate = decoded;
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate);
+    if (hasScheme && !/^https?:\/\//i.test(candidate)) return null;
     let parsed;
     try {
-      parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate);
+      parsed = new URL(hasScheme ? candidate : "https://" + candidate);
     } catch (error) {
       return null;
     }
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.port) return null;
     const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
     if (!isPublicDomain(host)) return null;
     return {
       host,
-      url: /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate) ? candidate : "https://" + candidate,
+      url: hasScheme ? parsed.href : "https://" + candidate,
       decoded
     };
   }
@@ -75,8 +78,9 @@
     const findings = new Map(), sharedCampaigns = new Map(), patterns = [];
     function addFinding(domain, signal) {
       if (!domain || domain === signal.seed) return;
-      if (!findings.has(domain)) findings.set(domain, { id: domain, domain, url: "https://" + domain, confidence: 0, signals: [], sources: [], seedDomains: [] });
+      if (!findings.has(domain)) findings.set(domain, { id: domain, domain, url: signal.targetUrl || "https://" + domain, confidence: 0, signals: [], sources: [], seedDomains: [] });
       const item = findings.get(domain);
+      if (signal.targetUrl && item.url === "https://" + domain) item.url = signal.targetUrl;
       if (!item.signals.some((entry) => entry.type === signal.type && entry.seed === signal.seed && entry.detail === signal.detail)) item.signals.push(signal);
       item.confidence = Math.max(item.confidence, signal.score || 0);
       if (signal.seed && !item.seedDomains.includes(signal.seed)) item.seedDomains.push(signal.seed);
@@ -90,9 +94,9 @@
         if (!rawValue) continue;
         const candidate = domainFromValue(rawValue);
         if (candidate && candidate.host !== seed.host) {
-          if (REDIRECT_KEYS.has(key)) addFinding(candidate.host, { type: "redirect", label: "URL tujuan / redirect", detail: "Parameter " + rawKey + " menunjuk ke domain lain.", seed: seed.host, score: 88, source: seed.url });
-          else if (REFERRAL_KEYS.has(key)) addFinding(candidate.host, { type: "referral", label: "Jejak referral / sumber trafik", detail: "Parameter " + rawKey + " berisi hostname eksternal. Ini belum membuktikan afiliasi.", seed: seed.host, score: 62, source: seed.url });
-          else addFinding(candidate.host, { type: "embedded", label: "Domain tertanam di parameter", detail: "Parameter " + rawKey + " memuat hostname lain.", seed: seed.host, score: 52, source: seed.url });
+          if (REDIRECT_KEYS.has(key)) addFinding(candidate.host, { type: "redirect", label: "URL tujuan / redirect", detail: "Parameter " + rawKey + " menunjuk ke domain lain.", seed: seed.host, score: 88, source: seed.url, targetUrl: candidate.url });
+          else if (REFERRAL_KEYS.has(key)) addFinding(candidate.host, { type: "referral", label: "Jejak referral / sumber trafik", detail: "Parameter " + rawKey + " berisi hostname eksternal. Ini belum membuktikan afiliasi.", seed: seed.host, score: 62, source: seed.url, targetUrl: candidate.url });
+          else addFinding(candidate.host, { type: "embedded", label: "Domain tertanam di parameter", detail: "Parameter " + rawKey + " memuat hostname lain.", seed: seed.host, score: 52, source: seed.url, targetUrl: candidate.url });
         }
         if (CAMPAIGN_KEYS.has(key) && !CLICK_KEYS.has(key)) {
           const value = decodeRepeated(rawValue).trim().toLowerCase();
@@ -108,7 +112,7 @@
       const unique = [...new Set(domains)];
       if (unique.length < 2) continue;
       const key = fingerprint.split(":")[0];
-      for (const source of unique) for (const candidate of unique) if (source !== candidate) addFinding(candidate, { type: "shared-campaign", label: "Parameter campaign sama", detail: "Beberapa seed memakai nilai " + key + " yang sama. Korelasi ini perlu diverifikasi.", seed: source, score: 58, source: "Korelasi lokal antar seed" });
+      for (const source of unique) for (const candidate of unique) if (source !== candidate) addFinding(candidate, { type: "shared-campaign", label: "Parameter campaign sama", detail: "Beberapa seed memakai nilai " + key + " yang sama. Korelasi ini perlu diverifikasi.", seed: source, score: 58, source: "Korelasi lokal antar seed", targetUrl: "https://" + candidate });
     }
     return { findings: [...findings.values()].map((item) => ({ ...item, signals: item.signals.sort((a,b) => b.score - a.score) })).sort((a,b) => b.confidence - a.confidence || a.domain.localeCompare(b.domain)), patterns };
   }
