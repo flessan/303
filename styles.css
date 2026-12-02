@@ -181,7 +181,7 @@ h1 span { color: var(--blue); }
 .graph-key { display: flex; align-items: center; gap: 6px; color: #879ab0; font-size: 8px; }
 .graph-key i,.graph-key b { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--blue); }
 .graph-key b { background: var(--yellow-2); }
-.graph-canvas { min-height: 240px; overflow: auto; border: 1px solid #e0ebf5; border-radius: 12px; background-color: #f8fbff; background-image: radial-gradient(#d4e4f2 .8px, transparent .8px); background-size: 17px 17px; }
+.graph-canvas { min-height: 240px; overflow: auto; border: 1px solid #e0ebf5; border-radius: 12px; background-color: #f8fbff; background-image: none; }
 .graph-canvas svg { display: block; width: 100%; min-width: 620px; height: auto; }
 .graph-edge { fill: none; stroke: #9cbbda; stroke-width: 1.8; opacity: .83; }
 .graph-edge.edge-weak { stroke: #c8d5e4; stroke-dasharray: 5 5; }
@@ -411,3 +411,5 @@ textarea.dialog-control { resize: vertical; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.dialog-body .dialog-warning { margin-top: 7px; }
