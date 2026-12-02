@@ -106,8 +106,7 @@
 
   function addFinding(domain, signal) {
     if (!window.FieldkitDiscovery.isPublicDomain(domain)) return;
-    const seedHosts = new Set(state.seeds.map((seed) => seed.host));
-    if (seedHosts.has(domain)) return;
+    if (!domain || domain === signal.seed) return;
 
     let item = state.findings.find((entry) => entry.domain === domain);
     if (!item) {
@@ -297,6 +296,14 @@
     $("#stat-findings").textContent = total;
     $("#stat-links").textContent = direct;
     $("#stat-infra").textContent = infra;
+    const patternBox = $("#pattern-notes");
+    if (patternBox) {
+      patternBox.innerHTML = state.patterns.length
+        ? '<div class="pattern-title">POLA URL YANG TERLIHAT</div>' + state.patterns.map((item) =>
+            '<span class="pattern-chip"><strong>' + escapeHtml(item.seed) + '</strong> · ' + escapeHtml(item.detail) + '</span>'
+          ).join("")
+        : "";
+    }
     $("#result-subtitle").textContent = state.seeds.length + " seed dianalisis · " + total + " domain kandidat. Korelasi bukan bukti kepemilikan.";
     $("#export-findings").disabled = !total;
     $("#save-all").disabled = !state.findings.some((item) => !isSaved(item.domain));
