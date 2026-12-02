@@ -1,8 +1,8 @@
 # 303 Signal Hunt
 
-Tools OSINT ringan buat nyari jejak domain yang saling terhubung dari URL seed.
+Tools OSINT ringan buat nyari jejak domain dari satu atau banyak URL.
 
-Tempel link, cek parameter, sertifikat publik, dan DNS. Simpan kandidat, lalu review manual.
+Tempel link/chat, lihat parameter, certificate logs, DNS, dan peta relasi. Simpan kandidat lalu review manual.
 
 ```bash
 git clone https://github.com/flessan/303.git
