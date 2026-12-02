@@ -21,7 +21,8 @@
     abortControllers: new Set(),
     selectedDomain: null,
     resultTab: "graph",
-    toastTimer: null
+    toastTimer: null,
+    traversal: window.FieldkitTraversal.createState()
   };
 
   const els = {
@@ -177,6 +178,8 @@
     );
     if (!duplicate) item.signals.push(signal);
     item.score = Math.max(item.score, signal.score || 0);
+    const signalDepth = Number.isFinite(Number(signal.depth)) ? Math.max(1, Number(signal.depth)) : 1;
+    item.depth = item.depth ? Math.min(item.depth, signalDepth) : signalDepth;
     if (signal.seed && !item.seedDomains.includes(signal.seed)) item.seedDomains.push(signal.seed);
     if (signal.source && !item.sources.includes(signal.source)) item.sources.push(signal.source);
   }
@@ -188,7 +191,8 @@
       domain: item.domain,
       url: item.url,
       score: item.confidence,
-      signals: item.signals,
+      depth: 1,
+      signals: item.signals.map((signal) => ({ ...signal, depth: signal.depth || 1 })),
       sources: item.sources,
       seedDomains: item.seedDomains
     }));
@@ -233,7 +237,7 @@
     }
   }
 
-  async function lookupCertificateTransparency(domain) {
+  async function lookupCertificateTransparency(domain, parentDepth) {
     const query = new URL("https://crt.sh/");
     query.searchParams.set("q", "%." + domain);
     query.searchParams.set("output", "json");
@@ -243,7 +247,7 @@
     const entries = await fetchJson(query.toString(), 18000);
     if (!Array.isArray(entries)) throw new Error("Format jawaban CT tidak dikenali");
 
-    const root = window.FieldkitDiscovery.rootDomain(domain);
+    const scope = domain.toLowerCase();
     const certificates = new Map();
 
     for (const entry of entries.slice(0, 300)) {
@@ -254,12 +258,13 @@
     let added = 0;
     for (const entry of certificates.values()) {
       for (const host of parseCertificateNames(entry)) {
-        if (!window.FieldkitDiscovery.isPublicDomain(host) || host === root || !isSubdomainOf(host, root)) continue;
+        if (!window.FieldkitDiscovery.isPublicDomain(host) || host === scope || !isSubdomainOf(host, scope)) continue;
         addFinding(host, {
           type: "certificate",
           label: "Certificate Transparency",
-          detail: "Hostname tercatat pada sertifikat publik untuk " + root + ". Ini bukan bukti operator yang sama.",
+          detail: "Hostname tercatat pada sertifikat publik di bawah " + scope + ". Ini bukan bukti operator yang sama.",
           seed: domain,
+          depth: Number(parentDepth || 0) + 1,
           score: 42,
           source: "https://crt.sh/?q=" + encodeURIComponent(host)
         });
@@ -287,8 +292,17 @@
     };
   }
 
-  async function runDnsLookups() {
-    const roots = [...new Set(state.seeds.map((seed) => seed.root))].slice(0, MAX_DNS_ROOTS);
+  function knownDomainDepth(domain) {
+    if (state.seeds.some((seed) => seed.host === domain || seed.root === domain)) return 0;
+    const tracked = window.FieldkitTraversal.get(state.traversal, domain);
+    if (tracked) return Number(tracked.depth) || 0;
+    const finding = state.findings.find((item) => item.domain === domain);
+    return finding ? Number(finding.depth) || 1 : 0;
+  }
+
+  async function runDnsLookups(domains) {
+    const roots = [...new Set(domains)].filter((domain) => window.FieldkitDiscovery.isPublicDomain(domain)).slice(0, MAX_DNS_ROOTS);
+    const currentDomains = new Set(roots);
     const records = [];
 
     for (let index = 0; index < roots.length; index += 1) {
@@ -306,9 +320,17 @@
       }
     }
 
-    state.dns = records;
+    const mergedRecords = new Map();
+    for (const record of [...state.dns, ...records]) {
+      const key = record.domain + "|" + record.type;
+      if (!mergedRecords.has(key)) mergedRecords.set(key, { ...record, values: [] });
+      const merged = mergedRecords.get(key);
+      merged.values = [...new Set([...merged.values, ...record.values])];
+    }
+    state.dns = [...mergedRecords.values()];
+
     const index = new Map();
-    for (const record of records) {
+    for (const record of state.dns) {
       for (const value of record.values) {
         const key = record.type + ":" + value.toLowerCase();
         if (!index.has(key)) index.set(key, []);
@@ -316,20 +338,22 @@
       }
     }
 
-    for (const [key, domains] of index.entries()) {
-      const unique = [...new Set(domains)];
-      if (unique.length < 2) continue;
+    for (const [key, domainsForRecord] of index.entries()) {
+      const unique = [...new Set(domainsForRecord)];
+      const candidates = unique.filter((domain) => currentDomains.has(domain));
+      if (unique.length < 2 || !candidates.length) continue;
       const separator = key.indexOf(":");
       const type = key.slice(0, separator);
       const value = key.slice(separator + 1);
-      for (const source of unique) {
-        for (const candidate of unique) {
+      for (const candidate of candidates) {
+        for (const source of unique) {
           if (source === candidate) continue;
           addFinding(candidate, {
             type: "dns-shared",
             label: "DNS bersama (" + type + ")",
             detail: source + " dan " + candidate + " memakai record " + value + ". CDN/shared hosting bisa menyebabkan sinyal ini.",
             seed: source,
+            depth: knownDomainDepth(source) + 1,
             score: type === "NS" ? 12 : 16,
             source: "https://dns.google/resolve?name=" + encodeURIComponent(candidate) + "&type=" + type
           });
@@ -393,13 +417,14 @@
       const top = item.signals.slice().sort((a, b) => b.score - a.score)[0];
       const chips = [...new Set(item.signals.map((signal) => signal.label))].slice(0, 4);
       const sources = [...new Set(item.signals.map((signal) => signal.source).filter((source) => /^https?:\/\//i.test(source || "")))].slice(0, 2);
-      const sourceLabel = item.seedDomains.length ? "Seed: " + item.seedDomains.join(", ") : "Public lookup";
+      const sourceLabel = item.seedDomains.length ? "Jejak dari: " + item.seedDomains.join(", ") : "Public lookup";
       const saved = isSaved(item.domain);
       return '<article class="finding-card">' +
-        '<div class="finding-head"><div class="finding-domain">' + escapeHtml(item.domain) + '</div><span class="signal-score ' + scoreClass(item.score) + '">' + escapeHtml(scoreLabel(item.score)) + '</span></div>' +
+        '<div class="finding-head"><div class="finding-domain">' + escapeHtml(item.domain) + '</div><span class="depth-chip">L' + (item.depth || 1) + '</span><span class="signal-score ' + scoreClass(item.score) + '">' + escapeHtml(scoreLabel(item.score)) + '</span></div>' +
         '<div class="finding-signals">' + chips.map((chip) => '<span class="signal-chip">' + escapeHtml(chip) + '</span>').join("") + '</div>' +
         '<p class="finding-detail">' + escapeHtml(top ? top.detail : "Kandidat dari sumber publik.") + '</p>' +
         '<div class="finding-footer"><span class="finding-source">' + escapeHtml(sourceLabel) + '</span><span class="finding-actions">' +
+        pivotButtonMarkup(item) +
         '<button class="mini-button" data-expand-domain="' + escapeHtml(item.domain) + '" type="button">Jadikan seed ↗</button>' +
         sources.map((source) => '<a class="mini-button" href="' + escapeHtml(source) + '" target="_blank" rel="noreferrer">Sumber ↗</a>').join("") +
         '<button class="mini-button ' + (saved ? "saved" : "") + '" data-save-domain="' + escapeHtml(item.domain) + '" type="button">' + (saved ? "Tersimpan ✓" : "Simpan +") + '</button>' +
@@ -414,42 +439,57 @@
       return;
     }
 
-    const seeds = state.seeds;
+    const sourceMap = new Map();
+    state.seeds.forEach((seed, index) => {
+      if (!sourceMap.has(seed.host)) sourceMap.set(seed.host, { domain: seed.host, label: "SEED " + (index + 1), kind: "seed" });
+      if (!sourceMap.has(seed.root)) sourceMap.set(seed.root, { domain: seed.root, label: "ROOT", kind: "root" });
+    });
+    state.traversal.investigated.forEach((pivot) => {
+      if (pivot.status === "cancelled") return;
+      sourceMap.set(pivot.domain, {
+        domain: pivot.domain,
+        label: "PIVOT L" + pivot.depth,
+        kind: "pivot"
+      });
+    });
+
+    const sources = [...sourceMap.values()];
     const findings = state.findings.slice().sort((a, b) => b.score - a.score).slice(0, MAX_VISIBLE_FINDINGS);
-    const rowCount = Math.max(seeds.length, findings.length, 2);
+    const rowCount = Math.max(sources.length, findings.length, 2);
     const width = 1000;
     const height = Math.max(310, rowCount * 63 + 88);
-    const seedX = 60;
-    const seedWidth = 300;
+    const sourceX = 50;
+    const sourceWidth = 310;
     const candidateX = 620;
     const candidateWidth = 320;
-    const seedY = new Map();
+    const sourceY = new Map();
     const candidateY = new Map();
-    seeds.forEach((seed, index) => seedY.set(seed.host, (height / (seeds.length + 1)) * (index + 1)));
+    sources.forEach((source, index) => sourceY.set(source.domain, (height / (sources.length + 1)) * (index + 1)));
     findings.forEach((item, index) => candidateY.set(item.domain, (height / (findings.length + 1)) * (index + 1)));
 
     const edges = [];
     for (const item of findings) {
-      const sources = [...new Set(item.seedDomains || [])];
-      for (const source of sources) {
-        if (!seedY.has(source)) continue;
-        const y1 = seedY.get(source);
+      const parents = [...new Set(item.seedDomains || [])];
+      for (const source of parents) {
+        if (!sourceY.has(source)) continue;
+        const y1 = sourceY.get(source);
         const y2 = candidateY.get(item.domain);
         const weak = item.score < 40 || item.signals.every((signal) => signal.type === "dns-shared");
-        edges.push('<path class="graph-edge' + (weak ? " edge-weak" : "") + '" d="M ' + (seedX + seedWidth) + " " + y1 + " C 475 " + y1 + ", 525 " + y2 + ", " + candidateX + " " + y2 + '"><title>' + escapeHtml(source + " → " + item.domain) + '</title></path>');
+        edges.push('<path class="graph-edge' + (weak ? " edge-weak" : "") + '" d="M ' + (sourceX + sourceWidth) + " " + y1 + " C 475 " + y1 + ", 525 " + y2 + ", " + candidateX + " " + y2 + '"><title>' + escapeHtml(source + " → " + item.domain) + '</title></path>');
       }
     }
 
-    const seedNodes = seeds.map((seed, index) => {
-      const y = seedY.get(seed.host);
-      const selected = state.selectedDomain === seed.host ? " selected" : "";
-      const label = seed.host.length > 36 ? seed.host.slice(0, 33) + "…" : seed.host;
-      return '<g class="graph-node seed-node' + selected + '" data-graph-domain="' + escapeHtml(seed.host) + '" tabindex="0" role="button" aria-label="Seed ' + escapeHtml(seed.host) + '">' +
-        '<rect x="' + seedX + '" y="' + (y - 18) + '" width="' + seedWidth + '" height="36" rx="10"></rect>' +
-        '<circle cx="' + (seedX + 16) + '" cy="' + y + '" r="4" fill="#2875ed"></circle>' +
-        '<text x="' + (seedX + 29) + '" y="' + (y + 4) + '">' + escapeHtml(label) + '</text>' +
-        '<text class="node-label" x="' + (seedX + seedWidth - 12) + '" y="' + (y + 4) + '" text-anchor="end">SEED ' + (index + 1) + '</text>' +
-        '<title>' + escapeHtml(seed.url) + '</title></g>';
+    const sourceNodes = sources.map((source) => {
+      const y = sourceY.get(source.domain);
+      const selected = state.selectedDomain === source.domain ? " selected" : "";
+      const label = source.domain.length > 36 ? source.domain.slice(0, 33) + "…" : source.domain;
+      const nodeClass = source.kind === "pivot" ? "pivot-node" : "seed-node";
+      return '<g class="graph-node ' + nodeClass + selected + '" data-graph-domain="' + escapeHtml(source.domain) + '" tabindex="0" role="button" aria-label="' + escapeHtml(source.label + " " + source.domain) + '">' +
+        '<rect x="' + sourceX + '" y="' + (y - 18) + '" width="' + sourceWidth + '" height="36" rx="10"></rect>' +
+        '<circle cx="' + (sourceX + 16) + '" cy="' + y + '" r="4" fill="' + (source.kind === "pivot" ? "#e0b52d" : "#2875ed") + '"></circle>' +
+        '<text x="' + (sourceX + 29) + '" y="' + (y + 4) + '">' + escapeHtml(label) + '</text>' +
+        '<text class="node-label" x="' + (sourceX + sourceWidth - 12) + '" y="' + (y + 4) + '" text-anchor="end">' + escapeHtml(source.label) + '</text>' +
+        '<title>' + escapeHtml(source.domain) + '</title></g>';
     }).join("");
 
     const candidateNodes = findings.map((item) => {
@@ -460,7 +500,7 @@
         '<rect x="' + candidateX + '" y="' + (y - 18) + '" width="' + candidateWidth + '" height="36" rx="10"></rect>' +
         '<circle cx="' + (candidateX + 16) + '" cy="' + y + '" r="4" fill="#e0b52d"></circle>' +
         '<text x="' + (candidateX + 29) + '" y="' + (y + 4) + '">' + escapeHtml(label) + '</text>' +
-        '<text class="node-label" x="' + (candidateX + candidateWidth - 12) + '" y="' + (y + 4) + '" text-anchor="end">' + item.score + '</text>' +
+        '<text class="node-label" x="' + (candidateX + candidateWidth - 12) + '" y="' + (y + 4) + '" text-anchor="end">L' + (item.depth || 1) + " · " + item.score + '</text>' +
         '<title>' + escapeHtml(item.domain + " · " + scoreLabel(item.score)) + '</title></g>';
     }).join("");
 
@@ -470,17 +510,17 @@
       : "";
 
     els.graph.innerHTML =
-      '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="Peta hubungan antara seed dan domain kandidat">' +
-      '<text x="' + seedX + '" y="24" fill="#7e96b2" font-size="10" font-weight="800">SEED URL</text>' +
+      '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="Peta hubungan multi-lapisan antara seed, pivot, dan domain kandidat">' +
+      '<text x="' + sourceX + '" y="24" fill="#7e96b2" font-size="10" font-weight="800">SEED / PIVOT</text>' +
       '<text x="' + candidateX + '" y="24" fill="#7e96b2" font-size="10" font-weight="800">DOMAIN KANDIDAT</text>' +
-      edges.join("") + seedNodes + candidateNodes + emptyGraphNote + truncationNote + '</svg>';
+      edges.join("") + sourceNodes + candidateNodes + emptyGraphNote + truncationNote + '</svg>';
 
     renderGraphDetail();
   }
 
   function renderGraphDetail() {
     const selected = state.findings.find((item) => item.domain === state.selectedDomain);
-    const selectedSeed = state.seeds.find((item) => item.host === state.selectedDomain);
+    const selectedSeed = state.seeds.find((item) => item.host === state.selectedDomain || item.root === state.selectedDomain);
     if (!selected && !selectedSeed) {
       els.graphDetail.innerHTML = '<span class="detail-placeholder">Klik node di peta untuk lihat sumber dan petunjuknya.</span>';
       return;
@@ -493,6 +533,7 @@
 
     const top = selected.signals.slice().sort((a, b) => b.score - a.score)[0];
     els.graphDetail.innerHTML = '<div class="graph-detail-content"><strong>' + escapeHtml(selected.domain) + '</strong><div class="graph-detail-actions">' +
+      pivotButtonMarkup(selected) +
       '<button class="mini-button" data-expand-domain="' + escapeHtml(selected.domain) + '" type="button">Jadikan seed ↗</button>' +
       '<button class="mini-button ' + (isSaved(selected.domain) ? "saved" : "") + '" data-save-domain="' + escapeHtml(selected.domain) + '" type="button">' + (isSaved(selected.domain) ? "Tersimpan ✓" : "Simpan lead +") + '</button>' +
       '</div><p>' + escapeHtml(top ? top.detail : "Kandidat dari sumber publik.") + '</p></div>';
@@ -546,6 +587,54 @@
     renderGraph();
     renderFindingList();
     renderPivots();
+    updatePivotControls();
+  }
+
+  function pivotButtonMarkup(item) {
+    const status = window.FieldkitTraversal.status(state.traversal, item.domain);
+    const available = window.FieldkitTraversal.canQueue(state.traversal, item);
+    let label = "Tambah pivot +";
+    if (status === "queued") label = "Dalam antrean";
+    else if (status === "running") label = "Sedang ditelusuri";
+    else if (status === "done") label = "Sudah ditelusuri";
+    else if (status === "partial") label = "Lookup sebagian";
+    else if (!available.ok && available.reason === "max-depth") label = "Batas lapisan";
+    else if (!available.ok && available.reason === "total-limit") label = "Batas sesi";
+    else if (!available.ok && available.reason === "batch-limit") label = "Antrean penuh";
+    const disabled = !available.ok ? " disabled" : "";
+    return '<button class="mini-button pivot-action" data-queue-pivot="' + escapeHtml(item.domain) + '" type="button"' + disabled + '>' + escapeHtml(label) + '</button>';
+  }
+
+  function updatePivotControls() {
+    const button = $("#run-pivots");
+    const hint = $("#pivot-summary");
+    if (!button || !hint) return;
+    const stats = window.FieldkitTraversal.stats(state.traversal);
+    button.textContent = "Investigasi pivot (" + stats.queued + ")";
+    button.disabled = state.busy || stats.queued === 0;
+    hint.textContent = stats.investigated + "/" + stats.maxTotal + " pivot diproses · " +
+      stats.queued + " dalam antrean · maksimal " + stats.maxDepth + " lapisan. Pilih kandidat di daftar untuk memperluas peta tanpa menghapus hasil sebelumnya.";
+  }
+
+  function queuePivot(domain) {
+    if (state.busy) return;
+    const item = state.findings.find((finding) => finding.domain === domain);
+    if (!item) return;
+    const result = window.FieldkitTraversal.enqueue(state.traversal, item);
+    if (!result.ok) {
+      const messages = {
+        "max-depth": "Kandidat ini sudah berada di batas lapisan ketiga.",
+        queued: "Kandidat ini sudah ada di antrean.",
+        investigated: "Kandidat ini sudah ditelusuri.",
+        "batch-limit": "Maksimal 5 pivot dalam satu batch.",
+        "total-limit": "Batas 15 pivot untuk sesi ini sudah tercapai.",
+        invalid: "Kandidat tidak valid."
+      };
+      toast(messages[result.reason] || "Pivot tidak bisa ditambahkan.", true);
+      return;
+    }
+    renderFindings();
+    toast(domain + " masuk antrean pivot.");
   }
 
   function saveLead(domain) {
@@ -651,6 +740,7 @@
     state.patterns = [];
     state.dns = [];
     state.selectedDomain = null;
+    state.traversal = window.FieldkitTraversal.createState();
     state.cancelRequested = false;
     mergeLocalAnalysis();
 
@@ -678,7 +768,7 @@
         const root = roots[index];
         setStatus("Certificate Transparency " + (index + 1) + "/" + roots.length + " · " + root, true);
         try {
-          const result = await lookupCertificateTransparency(root);
+          const result = await lookupCertificateTransparency(root, 0);
           messages.push("CT " + root + ": " + result.added + " hostname");
         } catch (error) {
           const reason = error.name === "AbortError" ? "dibatalkan / timeout" : error.message;
@@ -691,7 +781,8 @@
 
     if (useDNS && !state.cancelRequested) {
       try {
-        await runDnsLookups();
+        const roots = [...new Set(state.seeds.map((seed) => seed.root))].slice(0, MAX_DNS_ROOTS);
+        await runDnsLookups(roots);
         renderFindings();
         if (state.dns.length) messages.push(state.dns.length + " record DNS");
       } catch (error) {
@@ -717,6 +808,100 @@
     finalParts.push("Korelasi bukan bukti kepemilikan.");
     setStatus(finalParts.join(" · "), false);
     toast((cancelled ? "Lookup dihentikan" : "Discovery selesai") + ": " + state.findings.length + " kandidat.");
+  }
+
+  async function runPivotQueue() {
+    if (state.busy) return;
+    const useCT = $("#lookup-ct").checked;
+    const useDNS = $("#lookup-dns").checked;
+    if (!useCT && !useDNS) {
+      toast("Aktifkan minimal satu sumber lookup untuk menjalankan pivot.", true);
+      return;
+    }
+
+    const batch = window.FieldkitTraversal.takeBatch(state.traversal);
+    if (!batch.length) {
+      updatePivotControls();
+      return;
+    }
+
+    state.busy = true;
+    state.cancelRequested = false;
+    els.discoverBtn.disabled = false;
+    els.discoverBtn.innerHTML = "Stop lookup <span class='button-arrow'>×</span>";
+    updatePivotControls();
+
+    const issues = [];
+    let completed = 0;
+
+    for (let index = 0; index < batch.length; index += 1) {
+      const pivot = batch[index];
+      if (state.cancelRequested) {
+        window.FieldkitTraversal.restore(state.traversal, batch.slice(index));
+        break;
+      }
+
+      window.FieldkitTraversal.mark(state.traversal, pivot, "running");
+      renderFindings();
+      let successes = 0;
+      let failures = 0;
+
+      if (useCT && !state.cancelRequested) {
+        setStatus("Pivot " + (index + 1) + "/" + batch.length + " · Certificate Transparency · " + pivot.domain, true);
+        try {
+          const result = await lookupCertificateTransparency(pivot.domain, pivot.depth);
+          successes += 1;
+          setStatus("CT menemukan " + result.added + " hostname di bawah " + pivot.domain, true);
+        } catch (error) {
+          if (!state.cancelRequested) {
+            failures += 1;
+            issues.push("CT " + pivot.domain + ": " + (error.name === "AbortError" ? "timeout" : error.message));
+          }
+        }
+      }
+
+      if (useDNS && !state.cancelRequested) {
+        try {
+          await runDnsLookups([pivot.domain]);
+          successes += 1;
+        } catch (error) {
+          if (!state.cancelRequested) {
+            failures += 1;
+            issues.push("DNS " + pivot.domain + ": " + error.message);
+          }
+        }
+      }
+
+      if (state.cancelRequested) {
+        window.FieldkitTraversal.mark(state.traversal, pivot, "cancelled");
+        window.FieldkitTraversal.restore(state.traversal, batch.slice(index));
+        break;
+      }
+
+      window.FieldkitTraversal.mark(state.traversal, pivot, failures && successes ? "partial" : failures ? "partial" : "done");
+      completed += 1;
+      renderFindings();
+      if (index < batch.length - 1 && !state.cancelRequested) await sleep(650);
+    }
+
+    const cancelled = state.cancelRequested;
+    state.busy = false;
+    state.cancelRequested = false;
+    els.discoverBtn.disabled = false;
+    els.discoverBtn.innerHTML = '<span class="button-spark">✦</span> Mulai berburu <span class="button-arrow">↗</span>';
+    renderFindings();
+
+    const stats = window.FieldkitTraversal.stats(state.traversal);
+    const parts = [
+      cancelled ? "Pivot dihentikan" : "Pivot selesai",
+      completed + " domain diproses",
+      stats.queued + " masih dalam antrean",
+      state.findings.length + " kandidat total"
+    ];
+    if (issues.length) parts.push(...issues.slice(0, 3));
+    parts.push("Korelasi bukan bukti kepemilikan.");
+    setStatus(parts.join(" · "), false);
+    toast((cancelled ? "Pivot dihentikan" : "Investigasi lanjutan selesai") + ": " + completed + " domain diproses.");
   }
 
   function statusLabel(status) {
@@ -828,7 +1013,8 @@
       exportedAt: new Date().toISOString(),
       seeds: state.seeds.map((seed) => seed.url),
       findings: state.findings,
-      dns: state.dns
+      dns: state.dns,
+      traversal: state.traversal
     };
     download("303-discovery-results.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
   }
@@ -952,6 +1138,7 @@
   });
 
   $("#save-all").addEventListener("click", saveAll);
+  $("#run-pivots").addEventListener("click", runPivotQueue);
   $("#export-findings").addEventListener("click", exportFindings);
   $("#backup-btn").addEventListener("click", exportBackup);
   $("#restore-btn").addEventListener("click", () => $("#restore-file").click());
@@ -974,6 +1161,11 @@
   );
 
   document.addEventListener("click", (event) => {
+    const pivotButton = event.target.closest("[data-queue-pivot]");
+    if (pivotButton) {
+      queuePivot(pivotButton.dataset.queuePivot);
+      return;
+    }
     const saveButton = event.target.closest("[data-save-domain]");
     if (saveButton) {
       saveLead(saveButton.dataset.saveDomain);
