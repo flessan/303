@@ -1,4 +1,4 @@
-name: Validate 303 Fieldkit
+name: Validate 303 Signal Hunt
 
 on:
   push:
@@ -20,8 +20,11 @@ jobs:
         run: |
           node --check app.js
           node --check url-rules.js
+          node --check discovery-core.js
           node --check sw.js
-      - name: Run URL rule tests
+      - name: Run URL validation tests
         run: node --test tests/url-rules.test.js
+      - name: Run discovery tests
+        run: node --test tests/discovery-core.test.js
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
