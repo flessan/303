@@ -23,6 +23,10 @@ test("unwraps encoded URLs and bare domains", () => {
   assert.equal(domainFromValue("https%3A%2F%2Flanding.example.net%2Foffer").host, "landing.example.net");
   assert.equal(domainFromValue("b7r.swiftjosnode.com").host, "b7r.swiftjosnode.com");
 });
+test("does not treat arbitrary tracking-token fragments as domains", () => {
+  assert.equal(domainFromValue("opaque-click-token,com.worlddance.drama,video").host, undefined);
+});
+
 test("finds redirect and referral domains", () => {
   const seeds = [
     parseSeed("https://ad.example.org/?redirect=https%3A%2F%2Flanding.example.net%2Fpromo&from=source.example"),
