@@ -1,6 +1,4 @@
-# 303 Fieldkit
-
-Tools kecil buat bantu peserta Hackathon IMPHNEN ngumpulin dan nyiapin laporan situs ilegal.
+Tools kecil buat bntu peserta Hackathon IMPHNEN ngumpulin dan nyiapin laporan situs ilegal.
 
 **Yang bisa dilakukan:**
 - Kumpulin dan validasi URL.
@@ -9,14 +7,15 @@ Tools kecil buat bantu peserta Hackathon IMPHNEN ngumpulin dan nyiapin laporan s
 - Bikin prompt untuk review AI.
 - Export laporan per batch.
 
-Dibuat buat bantu riset dan pelaporan, bukan buat nge-hack atau nge-takedown situs. Semua hasil tetap perlu dicek manual sebelum dikirim.
+Dibuat buat bantu riset dan pelaporan, bukan buat nge-hack atau nge-takedown situs yak. 
+
+Semua hasil tetap perlu dicek manual.
 
 Data tersimpan lokal di browser. Submission dilakukan sendiri lewat platform resmi IMPHNEN.
 
 > Proyek komunitas, tidak berafiliasi dengan atau mewakili IMPHNEN.
 
-## Jalankan
-
+klo pake python
 ```bash
 git clone https://github.com/flessan/303.git
 cd 303
