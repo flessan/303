@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "303-signal-hunt-v1";
   const MAX_SEEDS = 8;
-  const MAX_CT_LOOKUPS = 3;
+  const MAX_CT_LOOKUPS = 8;
   const $ = (selector) => document.querySelector(selector);
   const state = {
     seeds: [], findings: [], patterns: [], dns: [], leads: [],
@@ -430,7 +430,7 @@
         issues.push("CT " + root + " tidak tersedia (" + (error.name === "AbortError" ? "timeout" : error.message) + ")");
       }
       renderFindings();
-      if (index < roots.length - 1) await sleep(850);
+      if (index < roots.length - 1) await sleep(1100);
     }
 
     try {
