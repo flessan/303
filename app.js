@@ -766,6 +766,7 @@
     if (!lead) return;
     $("#dialog-lead-id").value = lead.id;
     $("#dialog-domain").textContent = lead.url;
+    $("#dialog-url").value = lead.url;
     $("#dialog-source").textContent = lead.source || "Sumber belum dicatat.";
     $("#dialog-status").value = lead.status;
     $("#dialog-notes").value = lead.notes || "";
