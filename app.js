@@ -43,49 +43,7 @@
     state.toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 3000);
   }
 
-  function parseCandidate(input) {
-    const original = String(input || "").trim();
-    if (!original) return { valid: false, reason: "Empty line" };
-    if (original.length > MAX_URL_LENGTH) return { valid: false, reason: "Longer than 300 characters" };
-    if (/\s/.test(original)) return { valid: false, reason: "Whitespace inside URL" };
-
-    let value = original;
-    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "https://" + value;
-    if (!/^https?:\/\//i.test(value)) return { valid: false, reason: "Only HTTP or HTTPS is accepted" };
-    const authorityMatch = value.match(/^https?:\/\/([^/?#]*)/i);
-    if (!authorityMatch || !authorityMatch[1]) return { valid: false, reason: "Missing hostname" };
-    const authority = authorityMatch[1];
-    if (authority.includes("@")) return { valid: false, reason: "Usernames and passwords are not allowed" };
-    if (authority.includes(":")) return { valid: false, reason: "Explicit ports and IP address literals are not allowed" };
-
-    let url;
-    try { url = new URL(value); } catch (error) { return { valid: false, reason: "Invalid URL format" }; }
-    if (url.protocol !== "http:" && url.protocol !== "https:") return { valid: false, reason: "Only HTTP or HTTPS is accepted" };
-    if (url.username || url.password) return { valid: false, reason: "Usernames and passwords are not allowed" };
-    if (url.port) return { valid: false, reason: "Ports are not allowed" };
-
-    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
-    if (!hostname || hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
-      return { valid: false, reason: "Localhost or local hostnames are not allowed" };
-    }
-    if (hostname.includes(":") || /^\[.*\]$/.test(hostname) || isIPv4(hostname)) return { valid: false, reason: "IP addresses are not allowed" };
-    if (!hostname.includes(".") || hostname.length > 253 || hostname.split(".").some((part) =>
-      !part || part.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(part)
-    )) return { valid: false, reason: "Hostname does not look like a public domain" };
-
-    const normalizedHost = hostname.replace(/^www\./i, "");
-    let path = url.pathname || "";
-    if (path === "/") path = "";
-    else path = path.replace(/\/+$/, "");
-    const normalized = normalizedHost + path;
-    const submissionUrl = "https://" + normalizedHost + path;
-    if (submissionUrl.length > MAX_URL_LENGTH) return { valid: false, reason: "Normalized submission URL exceeds 300 characters" };
-    return { valid: true, original, submissionUrl, normalized, hostname: normalizedHost };
-  }
-  function isIPv4(hostname) {
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return false;
-    return hostname.split(".").every((part) => Number(part) >= 0 && Number(part) <= 255);
-  }
+  const parseCandidate = window.FieldkitUrl.parseCandidate;
   function isReady(record) {
     return record.status !== "excluded" && record.status !== "submitted" &&
       record.assessment === "indicated" && Boolean(record.source && record.source.trim()) &&
