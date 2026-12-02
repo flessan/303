@@ -53,9 +53,11 @@
     else path = path.replace(/\/+$/, "");
 
     const normalized = normalizedHost + path;
-    const submissionUrl = "https://" + normalizedHost + path;
+    // Keep the participant's actual link intact for submission; only the
+    // comparison key is normalized according to the competition rules.
+    const submissionUrl = value;
     if (submissionUrl.length > MAX_URL_LENGTH) {
-      return { valid: false, reason: "Normalized submission URL exceeds 300 characters" };
+      return { valid: false, reason: "Submission URL exceeds 300 characters after adding its scheme" };
     }
 
     return { valid: true, original, submissionUrl, normalized, hostname: normalizedHost };
