@@ -78,7 +78,9 @@
     if (path === "/") path = "";
     else path = path.replace(/\/+$/, "");
     const normalized = normalizedHost + path;
-    return { valid: true, original, submissionUrl: "https://" + normalizedHost + path, normalized, hostname: normalizedHost };
+    const submissionUrl = "https://" + normalizedHost + path;
+    if (submissionUrl.length > MAX_URL_LENGTH) return { valid: false, reason: "Normalized submission URL exceeds 300 characters" };
+    return { valid: true, original, submissionUrl, normalized, hostname: normalizedHost };
   }
   function isIPv4(hostname) {
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return false;
@@ -186,7 +188,8 @@
     if (added) parts.push(added + " added");
     if (duplicates) parts.push(duplicates + " duplicate(s) skipped");
     if (invalid.length) parts.push(invalid.length + " invalid");
-    setIntakeFeedback(parts.join(" · ") + (lines.length > MAX_BULK ? " · exports will be split into groups of 20" : ""), invalid.length > 0 && added === 0);
+    const invalidDetails = invalid.slice(0, 3).join(" | ");
+    setIntakeFeedback(parts.join(" · ") + (invalidDetails ? " — " + invalidDetails : "") + (invalid.length > 3 ? " | +" + (invalid.length - 3) + " more" : "") + (lines.length > MAX_BULK ? " · exports will be split into groups of 20" : ""), invalid.length > 0 && added === 0);
     if (added) showToast(added + " candidate" + (added === 1 ? "" : "s") + " added to the workspace.");
     if (invalid.length) console.info("303 Fieldkit rejected input:", invalid);
   }
@@ -225,7 +228,10 @@
     record.evidence = $("#record-evidence").value.trim();
     record.reviewedAt = new Date().toISOString();
     if (record.status === "excluded") record.status = "candidate";
-    persist(); render(); openRecord(record.id);
+    persist(); render();
+    $("#record-ready-note").textContent = isReady(record)
+      ? "Ready: reviewed with a source reference and evidence. Export still requires a final human check."
+      : "To become export-ready: record a public source, observations, and select “Suspicious indicators observed”.";
     showToast(isReady(record) ? "Review saved. Candidate is ready for a final check." : "Review saved.");
   }
   function buildAIPrompt(record) {
@@ -266,10 +272,8 @@
     if (!ready.length) { showToast("No export-ready candidates. Review a candidate and add its public source and evidence first.", true); return; }
     const batch = ready.slice(0, MAX_BULK);
     const urls = batch.map((record) => record.submissionUrl);
-    const batchNumber = Math.floor(state.records.filter((record) => record.status === "submitted").length / MAX_BULK) + 1;
-    const header = "# 303 Fieldkit batch " + String(batchNumber).padStart(2, "0") + " · " + batch.length + " URL(s)\n" +
-      "# Review cross-team duplicates in the official form before submitting.\n";
-    downloadFile("303-submission-batch-" + String(batchNumber).padStart(2, "0") + ".txt", header + urls.join("\n") + "\n", "text/plain;charset=utf-8");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
+    downloadFile("303-submission-" + stamp + ".txt", urls.join("\n") + "\n", "text/plain;charset=utf-8");
     showToast("Exported " + batch.length + " reviewed URL(s). Submit them manually in the official form.");
   }
   function exportCSV() {
