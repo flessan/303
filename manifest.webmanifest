@@ -1,0 +1,11 @@
+{
+  "name": "303 Fieldkit",
+  "short_name": "303 Fieldkit",
+  "description": "A local-first research and reporting workspace for the IMPHNEN hackathon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
+  "icons": [{"src":"./assets/303-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
