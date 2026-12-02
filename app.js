@@ -147,7 +147,7 @@
   }
 
   function isSaved(domain) {
-    return state.leads.some((lead) => lead.domain === domain && lead.status !== "excluded");
+    return state.leads.some((lead) => lead.domain === domain);
   }
 
   function addFinding(domain, signal, targetUrl) {
@@ -464,6 +464,7 @@
         '<title>' + escapeHtml(item.domain + " · " + scoreLabel(item.score)) + '</title></g>';
     }).join("");
 
+    const emptyGraphNote = findings.length === 0 ? '<text x="500" y="155" text-anchor="middle" fill="#8197b1" font-size="12" font-weight="700">Belum ada kandidat yang bisa dihubungkan</text><text x="500" y="177" text-anchor="middle" fill="#9aacc0" font-size="10">Coba tambah seed lain atau aktifkan lookup publik.</text>' : "";
     const truncationNote = state.findings.length > MAX_VISIBLE_FINDINGS
       ? '<text x="500" y="' + (height - 18) + '" text-anchor="middle" fill="#8398b0" font-size="10">Peta menampilkan ' + MAX_VISIBLE_FINDINGS + " dari " + state.findings.length + ' kandidat teratas.</text>'
       : "";
@@ -472,7 +473,7 @@
       '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="Peta hubungan antara seed dan domain kandidat">' +
       '<text x="' + seedX + '" y="24" fill="#7e96b2" font-size="10" font-weight="800">SEED URL</text>' +
       '<text x="' + candidateX + '" y="24" fill="#7e96b2" font-size="10" font-weight="800">DOMAIN KANDIDAT</text>' +
-      edges.join("") + seedNodes + candidateNodes + truncationNote + '</svg>';
+      edges.join("") + seedNodes + candidateNodes + emptyGraphNote + truncationNote + '</svg>';
 
     renderGraphDetail();
   }
@@ -776,6 +777,15 @@
     const id = $("#dialog-lead-id").value;
     const lead = state.leads.find((item) => item.id === id);
     if (!lead) return;
+    const nextUrl = $("#dialog-url").value.trim();
+    const parsedUrl = window.FieldkitUrl.parseCandidate(nextUrl);
+    if (!parsedUrl.valid) {
+      toast("URL belum valid untuk submission: " + parsedUrl.reason, true);
+      $("#dialog-url").focus();
+      return;
+    }
+    lead.url = nextUrl;
+    lead.domain = getDomain(nextUrl);
     lead.status = $("#dialog-status").value;
     lead.notes = $("#dialog-notes").value.trim().slice(0, 1500);
     lead.updatedAt = new Date().toISOString();
@@ -870,7 +880,7 @@
     if (!file) return;
     try {
       const payload = JSON.parse(await file.text());
-      const rawLeads = Array.isArray(payload) ? payload : payload.leads;
+      const rawLeads = Array.isArray(payload) ? payload : (payload.leads || payload.records);
       if (!Array.isArray(rawLeads)) throw new Error("Format backup tidak dikenali.");
       const incoming = rawLeads.map(normalizeLead).filter(Boolean);
       if (!incoming.length && rawLeads.length) throw new Error("Tidak ada lead valid di dalam backup.");
